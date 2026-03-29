@@ -16,7 +16,7 @@ export default function IngestPage() {
 
   const ingestRaw = useIngestRaw();
   const ingestFile = useIngestFile();
-  const { data: jobStatus, isLoading: isJobLoading } = useJobPolling(activeJobId);
+  const { data: jobStatus } = useJobPolling(activeJobId);
 
   const { register, handleSubmit, reset } = useForm({
     defaultValues: {

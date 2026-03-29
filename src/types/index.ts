@@ -40,6 +40,21 @@ export interface QueryResponse {
   latency_ms: number;
 }
 
+export interface QueryResultItem {
+  query_id: string;
+  query_text: string;
+  retrieval_mode: string;
+  answer: string;
+  summary: string;
+  supporting_notes: { note_id: string; title: string }[];
+  provenance: { note_id: string; chunk_id: string }[];
+  conflicts: { description: string; note_ids: string[] }[];
+  latency_ms: number;
+  result_count: number;
+  top_k: number;
+  created_at: string;
+}
+
 export interface IngestRawRequest {
   text: string;
   title?: string;

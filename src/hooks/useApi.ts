@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '../api/client';
 import type {
   IngestionJob,
@@ -7,14 +7,19 @@ import type {
   NoteFile,
   QueryRequest,
   QueryResponse,
+  QueryResultItem,
 } from '../types';
 
 // Query Hook
 export const useQueryKB = () => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: QueryRequest): Promise<QueryResponse> => {
       const response = await apiClient.post<QueryResponse>('/query', data);
       return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['query-results'] });
     },
   });
 };
@@ -101,6 +106,29 @@ export const useNotesList = () => {
     queryFn: async (): Promise<NoteFile[]> => {
       const response = await apiClient.get<NoteFile[]>('/notes');
       return response.data;
+    },
+  });
+};
+
+// Query History Hooks
+export const useQueryResults = () => {
+  return useQuery({
+    queryKey: ['query-results'],
+    queryFn: async (): Promise<QueryResultItem[]> => {
+      const response = await apiClient.get<QueryResultItem[]>('/query-results');
+      return response.data;
+    },
+  });
+};
+
+export const useDeleteQueryResult = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (queryId: string): Promise<void> => {
+      await apiClient.delete(`/query-results/${queryId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['query-results'] });
     },
   });
 };

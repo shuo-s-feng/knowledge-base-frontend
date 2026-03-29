@@ -78,6 +78,14 @@
 @layer components {
   .markdown-content {
     @apply max-w-full;
+    overflow-wrap: anywhere;
+  }
+
+  .markdown-content p,
+  .markdown-content li,
+  .markdown-content blockquote {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .markdown-content table {
@@ -91,5 +99,9 @@
 
   .markdown-content code {
     @apply whitespace-pre-wrap break-all;
+  }
+
+  .markdown-content pre {
+    @apply overflow-x-auto;
   }
 }

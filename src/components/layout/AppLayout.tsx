@@ -1,10 +1,12 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { BookOpen, Database, Search, Moon, Sun, Monitor } from "lucide-react";
 import { useTheme } from "../theme-provider";
+import { cn } from "../../lib/utils";
 
 export default function AppLayout() {
   const { pathname } = useLocation();
   const { theme, setTheme } = useTheme();
+  const isQueryPage = pathname === "/";
 
   const navItems = [
     { name: "Query", path: "/", icon: Search },
@@ -66,17 +68,35 @@ export default function AppLayout() {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col h-full overflow-hidden relative">
-        {/* Mobile Header */}
         <header className="h-14 border-b border-border bg-card flex items-center justify-between px-4 md:hidden">
           <div className="flex items-center">
             <BookOpen className="w-5 h-5 mr-2 text-primary" />
             <span className="font-bold">Knowledge Base</span>
           </div>
-          {/* Simple mobile menu toggle could go here, omitting for brevity */}
         </header>
+
+        <nav className="grid grid-cols-3 border-b border-border bg-card p-2 gap-2 md:hidden">
+          {navItems.map((item) => {
+            const isActive = pathname === item.path || (item.path !== "/" && pathname.startsWith(item.path));
+            return (
+              <Link
+                key={`mobile-${item.name}`}
+                to={item.path}
+                className={`flex flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium transition-colors ${
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
+                }`}
+              >
+                <item.icon className="w-4 h-4" />
+                <span>{item.name}</span>
+              </Link>
+            );
+          })}
+        </nav>
         
-        <div className="flex-1 overflow-y-auto p-4 md:p-8">
-          <div className="mx-auto max-w-5xl h-full">
+        <div className="flex-1 overflow-y-auto p-4 md:p-6">
+          <div className={cn("h-full w-full", isQueryPage ? "max-w-none" : "mx-auto max-w-5xl")}>
             <Outlet />
           </div>
         </div>
