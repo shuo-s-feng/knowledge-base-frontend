@@ -95,42 +95,12 @@ export const useHealthCheck = () => {
   });
 };
 
-// Mock List Notes (Since API endpoint was not specified in handoff but required by UI)
 export const useNotesList = () => {
   return useQuery({
     queryKey: ['notes'],
     queryFn: async (): Promise<NoteFile[]> => {
-      try {
-        const response = await apiClient.get<NoteFile[]>('/notes');
-        return response.data;
-      } catch (error) {
-        // Fallback to mock data if endpoint doesn't exist
-        console.warn("GET /api/notes might not exist, falling back to mock data");
-        return [
-          {
-            note_id: "mock_1",
-            title: "Getting Started with GraphRAG",
-            path: "./notes/mock_1.md",
-            language: "en",
-            status: "active",
-            source_type: "article",
-            tags: ["graphrag", "intro"],
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          },
-          {
-            note_id: "mock_2",
-            title: "Django REST Framework Best Practices",
-            path: "./notes/mock_2.md",
-            language: "en",
-            status: "active",
-            source_type: "blog",
-            tags: ["django", "api"],
-            created_at: new Date(Date.now() - 86400000).toISOString(),
-            updated_at: new Date(Date.now() - 86400000).toISOString()
-          }
-        ];
-      }
+      const response = await apiClient.get<NoteFile[]>('/notes');
+      return response.data;
     },
   });
 };

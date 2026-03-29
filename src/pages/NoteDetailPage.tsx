@@ -81,7 +81,7 @@ export default function NoteDetailPage() {
             </div>
           </div>
 
-          <div className="prose dark:prose-invert max-w-none bg-card border rounded-lg p-6 md:p-8">
+          <div className="markdown-content prose dark:prose-invert max-w-none bg-card border rounded-lg p-6 md:p-8">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {note.body || "*No content body available.*"}
             </ReactMarkdown>

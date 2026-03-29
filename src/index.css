@@ -74,3 +74,22 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  .markdown-content {
+    @apply max-w-full;
+  }
+
+  .markdown-content table {
+    @apply block w-full overflow-x-auto border-collapse;
+  }
+
+  .markdown-content th,
+  .markdown-content td {
+    @apply align-top border border-border p-2 whitespace-normal break-all;
+  }
+
+  .markdown-content code {
+    @apply whitespace-pre-wrap break-all;
+  }
+}

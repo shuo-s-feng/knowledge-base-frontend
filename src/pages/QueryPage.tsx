@@ -73,7 +73,7 @@ export default function QueryPage() {
                   Mode used: <Badge variant="outline">{response.mode_used}</Badge> • Latency: {response.latency_ms}ms
                 </CardDescription>
               </CardHeader>
-              <CardContent className="prose dark:prose-invert max-w-none">
+              <CardContent className="markdown-content prose dark:prose-invert max-w-none">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {response.answer}
                 </ReactMarkdown>
