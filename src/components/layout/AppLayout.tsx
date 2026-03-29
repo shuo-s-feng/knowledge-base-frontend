@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { BookOpen, Database, Search, Moon, Sun, Monitor, FileText } from "lucide-react";
+import { BookOpen, Search, Moon, Sun, Monitor, FileText, Edit } from "lucide-react";
 import { useTheme } from "../theme-provider";
 import { cn } from "../../lib/utils";
 
@@ -10,7 +10,7 @@ export default function AppLayout() {
 
   const navItems = [
     { name: "Query", path: "/", icon: Search },
-    { name: "Ingest", path: "/ingest", icon: Database },
+    { name: "Compose", path: "/compose", icon: Edit },
     { name: "Articles", path: "/articles", icon: FileText },
     { name: "Notes", path: "/notes", icon: BookOpen },
   ];

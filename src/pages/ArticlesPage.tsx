@@ -1,67 +1,21 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useArticlesList, useCreateArticle } from "../hooks/useApi";
+import { useArticlesList } from "../hooks/useApi";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Skeleton } from "../components/ui/skeleton";
 import { Search, Plus } from "lucide-react";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
-import { Textarea } from "../components/ui/textarea";
-import { useToast } from "../hooks/use-toast";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "../components/ui/dialog";
 
 export default function ArticlesPage() {
   const { data: articles, isLoading, error } = useArticlesList();
-  const createArticle = useCreateArticle();
-  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  const [createForm, setCreateForm] = useState({
-    title: "",
-    text: "",
-    source_uri: "",
-    source_type: "article",
-  });
 
   const filteredArticles = articles?.filter(article => 
     article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (article.tags && article.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase())))
   );
-
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!createForm.text.trim()) {
-      toast({ variant: "destructive", title: "Content is required" });
-      return;
-    }
-    createArticle.mutate(createForm, {
-      onSuccess: (res) => {
-        toast({
-          title: "Article Created",
-          description: `Job ID: ${res.job_id}`,
-        });
-        setIsDialogOpen(false);
-        setCreateForm({ title: "", text: "", source_uri: "", source_type: "article" });
-      },
-      onError: (err: any) => {
-        toast({
-          variant: "destructive",
-          title: "Creation Failed",
-          description: err.message,
-        });
-      }
-    });
-  };
 
   return (
     <div className="flex flex-col h-full space-y-6">
@@ -71,57 +25,11 @@ export default function ArticlesPage() {
           <p className="text-muted-foreground">Manage full articles and documents.</p>
         </div>
         
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="gap-2">
-              <Plus className="h-4 w-4" /> Add Article
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
-            <DialogHeader>
-              <DialogTitle>Create Article</DialogTitle>
-              <DialogDescription>
-                Add a new article. This will automatically split it into notes in the background.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleCreate} className="space-y-4 py-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Title (Optional)</label>
-                <Input 
-                  placeholder="Leave blank to auto-detect" 
-                  value={createForm.title}
-                  onChange={e => setCreateForm({...createForm, title: e.target.value})}
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Source URL (Optional)</label>
-                <Input 
-                  placeholder="https://example.com/article" 
-                  value={createForm.source_uri}
-                  onChange={e => setCreateForm({...createForm, source_uri: e.target.value})}
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Content *</label>
-                <Textarea 
-                  placeholder="Paste the full text here..." 
-                  className="min-h-[200px]"
-                  value={createForm.text}
-                  onChange={e => setCreateForm({...createForm, text: e.target.value})}
-                  required
-                />
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={createArticle.isPending}>
-                  {createArticle.isPending ? "Creating..." : "Create Article"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+        <Button asChild className="gap-2">
+          <Link to="/compose">
+            <Plus className="h-4 w-4" /> Add Article
+          </Link>
+        </Button>
       </div>
 
       <div className="relative max-w-md">

@@ -4,7 +4,7 @@ import { ThemeProvider } from "./components/theme-provider";
 import { Toaster } from "./components/ui/toaster";
 import AppLayout from "./components/layout/AppLayout";
 import QueryPage from "./pages/QueryPage";
-import IngestPage from "./pages/IngestPage";
+import ArticleComposerPage from "./pages/ArticleComposerPage";
 import NotesPage from "./pages/NotesPage";
 import NoteDetailPage from "./pages/NoteDetailPage";
 import ArticlesPage from "./pages/ArticlesPage";
@@ -27,7 +27,7 @@ function App() {
           <Routes>
             <Route path="/" element={<AppLayout />}>
               <Route index element={<QueryPage />} />
-              <Route path="ingest" element={<IngestPage />} />
+              <Route path="compose" element={<ArticleComposerPage />} />
               <Route path="articles" element={<ArticlesPage />} />
               <Route path="articles/:id" element={<ArticleDetailPage />} />
               <Route path="notes" element={<NotesPage />} />

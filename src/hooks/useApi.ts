@@ -4,7 +4,6 @@ import type {
   Article,
   CreateArticleRequest,
   IngestionJob,
-  IngestRawRequest,
   JobResponse,
   NoteFile,
   QueryRequest,
@@ -24,30 +23,6 @@ export const useQueryKB = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['query-results'] });
-    },
-  });
-};
-
-// Ingest Raw Text Hook
-export const useIngestRaw = () => {
-  return useMutation({
-    mutationFn: async (data: IngestRawRequest): Promise<JobResponse> => {
-      const response = await apiClient.post<JobResponse>('/ingest/raw', data);
-      return response.data;
-    },
-  });
-};
-
-// Ingest File Hook
-export const useIngestFile = () => {
-  return useMutation({
-    mutationFn: async (data: FormData): Promise<JobResponse> => {
-      const response = await apiClient.post<JobResponse>('/ingest/file', data, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      return response.data;
     },
   });
 };

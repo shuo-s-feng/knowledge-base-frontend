@@ -54,9 +54,10 @@ export interface UpdateArticleRequest {
 
 export interface IngestionJob {
   job_id: string;
-  job_type: 'ingest_raw' | 'reindex_note' | 'rebuild_graph' | 'rebuild_vectors';
+  job_type: 'create_article' | 'update_article' | 'delete_article' | 'reindex_note' | 'rebuild_graph' | 'rebuild_vectors';
   status: 'queued' | 'running' | 'completed' | 'failed';
   error?: string | null;
+  result?: any;
   created_at: string;
   started_at?: string | null;
   finished_at?: string | null;
@@ -92,13 +93,6 @@ export interface QueryResultItem {
   result_count: number;
   top_k: number;
   created_at: string;
-}
-
-export interface IngestRawRequest {
-  text: string;
-  title?: string;
-  source_uri?: string;
-  source_type?: string;
 }
 
 export interface JobResponse {

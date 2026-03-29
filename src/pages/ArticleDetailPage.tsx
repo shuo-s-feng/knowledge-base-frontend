@@ -187,6 +187,12 @@ export default function ArticleDetailPage() {
                 Error: {jobStatus.error}
               </div>
             )}
+
+            {jobStatus?.result?.conflict && (
+              <div className="text-sm text-amber-600 mt-2 font-medium">
+                Conflict: Duplicate content detected.
+              </div>
+            )}
             
             {(jobStatus?.status === 'completed' || jobStatus?.status === 'failed') && (
               <Button variant="outline" size="sm" onClick={() => setActiveJobId(null)}>
