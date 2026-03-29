@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { BookOpen, Database, Search, Moon, Sun, Monitor } from "lucide-react";
+import { BookOpen, Database, Search, Moon, Sun, Monitor, FileText } from "lucide-react";
 import { useTheme } from "../theme-provider";
 import { cn } from "../../lib/utils";
 
@@ -11,6 +11,7 @@ export default function AppLayout() {
   const navItems = [
     { name: "Query", path: "/", icon: Search },
     { name: "Ingest", path: "/ingest", icon: Database },
+    { name: "Articles", path: "/articles", icon: FileText },
     { name: "Notes", path: "/notes", icon: BookOpen },
   ];
 
@@ -75,7 +76,7 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <nav className="grid grid-cols-3 border-b border-border bg-card p-2 gap-2 md:hidden">
+        <nav className="grid grid-cols-4 border-b border-border bg-card p-2 gap-2 md:hidden">
           {navItems.map((item) => {
             const isActive = pathname === item.path || (item.path !== "/" && pathname.startsWith(item.path));
             return (

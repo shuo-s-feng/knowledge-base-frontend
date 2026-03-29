@@ -13,6 +13,45 @@ export interface NoteFile {
   body?: string; // Included when fetching a single note
 }
 
+export interface UpdateNoteRequest {
+  title?: string;
+  body?: string;
+  tags?: string[];
+  status?: string;
+  source_type?: string;
+  source_uri?: string;
+}
+
+export interface Article {
+  article_id: string;
+  title: string;
+  raw_text?: string;
+  language: string;
+  status: string;
+  source_type: string;
+  source_uri?: string;
+  tags: string[];
+  note_count: number;
+  notes?: NoteFile[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateArticleRequest {
+  text: string;
+  title?: string;
+  source_uri?: string;
+  source_type?: string;
+}
+
+export interface UpdateArticleRequest {
+  title?: string;
+  raw_text?: string;
+  tags?: string[];
+  source_type?: string;
+  source_uri?: string;
+}
+
 export interface IngestionJob {
   job_id: string;
   job_type: 'ingest_raw' | 'reindex_note' | 'rebuild_graph' | 'rebuild_vectors';

@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '../api/client';
 import type {
+  Article,
+  CreateArticleRequest,
   IngestionJob,
   IngestRawRequest,
   JobResponse,
@@ -8,6 +10,8 @@ import type {
   QueryRequest,
   QueryResponse,
   QueryResultItem,
+  UpdateArticleRequest,
+  UpdateNoteRequest,
 } from '../types';
 
 // Query Hook
@@ -129,6 +133,96 @@ export const useDeleteQueryResult = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['query-results'] });
+    },
+  });
+};
+
+// --- Note UD Hooks ---
+
+export const useUpdateNote = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ noteId, data }: { noteId: string; data: UpdateNoteRequest }): Promise<NoteFile> => {
+      const response = await apiClient.put<NoteFile>(`/notes/${noteId}`, data);
+      return response.data;
+    },
+    onSuccess: (_, { noteId }) => {
+      queryClient.invalidateQueries({ queryKey: ['note', noteId] });
+      queryClient.invalidateQueries({ queryKey: ['notes'] });
+    },
+  });
+};
+
+export const useDeleteNote = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (noteId: string): Promise<void> => {
+      await apiClient.delete(`/notes/${noteId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notes'] });
+    },
+  });
+};
+
+// --- Article CRUD Hooks ---
+
+export const useArticlesList = () => {
+  return useQuery({
+    queryKey: ['articles'],
+    queryFn: async (): Promise<Article[]> => {
+      const response = await apiClient.get<Article[]>('/articles');
+      return response.data;
+    },
+  });
+};
+
+export const useArticle = (articleId: string | undefined) => {
+  return useQuery({
+    queryKey: ['article', articleId],
+    queryFn: async (): Promise<Article> => {
+      const response = await apiClient.get<Article>(`/articles/${articleId}`);
+      return response.data;
+    },
+    enabled: !!articleId,
+  });
+};
+
+export const useCreateArticle = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: CreateArticleRequest): Promise<JobResponse & { article_id: string }> => {
+      const response = await apiClient.post<JobResponse & { article_id: string }>('/articles', data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['articles'] });
+    },
+  });
+};
+
+export const useUpdateArticle = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ articleId, data }: { articleId: string; data: UpdateArticleRequest }): Promise<{ article_id: string; title: string; status: string; updated_at: string; job_id?: string }> => {
+      const response = await apiClient.put(`/articles/${articleId}`, data);
+      return response.data;
+    },
+    onSuccess: (_, { articleId }) => {
+      queryClient.invalidateQueries({ queryKey: ['article', articleId] });
+      queryClient.invalidateQueries({ queryKey: ['articles'] });
+    },
+  });
+};
+
+export const useDeleteArticle = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (articleId: string): Promise<void> => {
+      await apiClient.delete(`/articles/${articleId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['articles'] });
     },
   });
 };

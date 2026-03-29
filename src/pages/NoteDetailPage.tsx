@@ -1,18 +1,47 @@
-import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, RefreshCw, ExternalLink } from "lucide-react";
-import { useNote, useReindexNote } from "../hooks/useApi";
+import { useState, useEffect } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, RefreshCw, ExternalLink, Edit, Trash, Save, X } from "lucide-react";
+import { useNote, useReindexNote, useUpdateNote, useDeleteNote } from "../hooks/useApi";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { Textarea } from "../components/ui/textarea";
 import { useToast } from "../hooks/use-toast";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 export default function NoteDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { data: note, isLoading, error } = useNote(id);
   const reindex = useReindexNote();
+  const updateNote = useUpdateNote();
+  const deleteNote = useDeleteNote();
   const { toast } = useToast();
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    body: "",
+    tags: "",
+    status: "",
+    source_type: "",
+    source_uri: "",
+  });
+
+  useEffect(() => {
+    if (note) {
+      setEditForm({
+        title: note.title || "",
+        body: note.body || "",
+        tags: note.tags?.join(", ") || "",
+        status: note.status || "active",
+        source_type: note.source_type || "",
+        source_uri: note.source_uri || "",
+      });
+    }
+  }, [note, isEditing]);
 
   const handleReindex = () => {
     if (!id) return;
@@ -31,6 +60,51 @@ export default function NoteDetailPage() {
         });
       }
     });
+  };
+
+  const handleUpdate = () => {
+    if (!id) return;
+    const data = {
+      title: editForm.title,
+      body: editForm.body,
+      tags: editForm.tags.split(",").map(t => t.trim()).filter(Boolean),
+      status: editForm.status,
+      source_type: editForm.source_type,
+      source_uri: editForm.source_uri,
+    };
+    
+    updateNote.mutate({ noteId: id, data }, {
+      onSuccess: () => {
+        toast({ title: "Note Updated" });
+        setIsEditing(false);
+      },
+      onError: (err: any) => {
+        toast({
+          variant: "destructive",
+          title: "Update Failed",
+          description: err.message,
+        });
+      }
+    });
+  };
+
+  const handleDelete = () => {
+    if (!id) return;
+    if (window.confirm("Are you sure you want to delete this note? This action cannot be undone.")) {
+      deleteNote.mutate(id, {
+        onSuccess: () => {
+          toast({ title: "Note Deleted" });
+          navigate("/notes");
+        },
+        onError: (err: any) => {
+          toast({
+            variant: "destructive",
+            title: "Delete Failed",
+            description: err.message,
+          });
+        }
+      });
+    }
   };
 
   if (isLoading) {
@@ -58,34 +132,104 @@ export default function NoteDetailPage() {
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
         </Button>
-        <Button 
-          variant="outline" 
-          size="sm" 
-          className="gap-2" 
-          onClick={handleReindex}
-          disabled={reindex.isPending}
-        >
-          <RefreshCw className={`h-4 w-4 ${reindex.isPending ? "animate-spin" : ""}`} /> 
-          Reindex Note
-        </Button>
+        <div className="flex gap-2">
+          {!isEditing ? (
+            <>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2" 
+                onClick={() => setIsEditing(true)}
+              >
+                <Edit className="h-4 w-4" /> 
+                Edit
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2" 
+                onClick={handleReindex}
+                disabled={reindex.isPending}
+              >
+                <RefreshCw className={`h-4 w-4 ${reindex.isPending ? "animate-spin" : ""}`} /> 
+                Reindex
+              </Button>
+              <Button 
+                variant="destructive" 
+                size="sm" 
+                className="gap-2" 
+                onClick={handleDelete}
+                disabled={deleteNote.isPending}
+              >
+                <Trash className="h-4 w-4" /> 
+                Delete
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2" 
+                onClick={() => setIsEditing(false)}
+                disabled={updateNote.isPending}
+              >
+                <X className="h-4 w-4" /> 
+                Cancel
+              </Button>
+              <Button 
+                variant="default" 
+                size="sm" 
+                className="gap-2" 
+                onClick={handleUpdate}
+                disabled={updateNote.isPending}
+              >
+                <Save className="h-4 w-4" /> 
+                {updateNote.isPending ? "Saving..." : "Save"}
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 pb-12">
         <div className="lg:col-span-3 space-y-6">
-          <div className="space-y-2">
-            <h1 className="text-4xl font-bold tracking-tight">{note.title}</h1>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Badge variant={note.status === 'active' ? 'default' : 'secondary'}>{note.status}</Badge>
-              <span>•</span>
-              <span>Updated {new Date(note.updated_at).toLocaleDateString()}</span>
+          {isEditing ? (
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium mb-1 block">Title</label>
+                <Input 
+                  value={editForm.title} 
+                  onChange={(e) => setEditForm({...editForm, title: e.target.value})} 
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1 block">Body (Markdown)</label>
+                <Textarea 
+                  value={editForm.body} 
+                  onChange={(e) => setEditForm({...editForm, body: e.target.value})}
+                  className="min-h-[400px] font-mono"
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              <div className="space-y-2">
+                <h1 className="text-4xl font-bold tracking-tight">{note.title}</h1>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Badge variant={note.status === 'active' ? 'default' : 'secondary'}>{note.status}</Badge>
+                  <span>•</span>
+                  <span>Updated {new Date(note.updated_at).toLocaleDateString()}</span>
+                </div>
+              </div>
 
-          <div className="markdown-content prose dark:prose-invert max-w-none bg-card border rounded-lg p-6 md:p-8">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {note.body || "*No content body available.*"}
-            </ReactMarkdown>
-          </div>
+              <div className="markdown-content prose dark:prose-invert max-w-none bg-card border rounded-lg p-6 md:p-8">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {note.body || "*No content body available.*"}
+                </ReactMarkdown>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="space-y-6">
@@ -94,49 +238,91 @@ export default function NoteDetailPage() {
               <CardTitle className="text-lg">Metadata</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
-              <div>
-                <div className="font-medium text-muted-foreground mb-1">Note ID</div>
-                <div className="font-mono text-xs break-all bg-muted p-1.5 rounded">{note.note_id}</div>
-              </div>
-              <div>
-                <div className="font-medium text-muted-foreground mb-1">Path</div>
-                <div className="font-mono text-xs break-all">{note.path}</div>
-              </div>
-              <div>
-                <div className="font-medium text-muted-foreground mb-1">Source Type</div>
-                <div className="capitalize">{note.source_type}</div>
-              </div>
-              {note.source_uri && (
-                <div>
-                  <div className="font-medium text-muted-foreground mb-1">Source URI</div>
-                  <a 
-                    href={note.source_uri} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline flex items-center gap-1 break-all"
-                  >
-                    {note.source_uri} <ExternalLink className="h-3 w-3 inline-block flex-shrink-0" />
-                  </a>
-                </div>
-              )}
-              <div>
-                <div className="font-medium text-muted-foreground mb-1">Created</div>
-                <div>{new Date(note.created_at).toLocaleString()}</div>
-              </div>
-              <div>
-                <div className="font-medium text-muted-foreground mb-1">Indexed</div>
-                <div>{note.indexed_at ? new Date(note.indexed_at).toLocaleString() : "Not indexed yet"}</div>
-              </div>
-              
-              {note.tags && note.tags.length > 0 && (
-                <div>
-                  <div className="font-medium text-muted-foreground mb-2">Tags</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {note.tags.map(tag => (
-                      <Badge key={tag} variant="secondary" className="font-normal">{tag}</Badge>
-                    ))}
+              {isEditing ? (
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-medium mb-1 block">Status</label>
+                    <select 
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                      value={editForm.status}
+                      onChange={(e) => setEditForm({...editForm, status: e.target.value})}
+                    >
+                      <option value="active">Active</option>
+                      <option value="draft">Draft</option>
+                      <option value="superseded">Superseded</option>
+                      <option value="archived">Archived</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium mb-1 block">Tags (comma separated)</label>
+                    <Input 
+                      value={editForm.tags} 
+                      onChange={(e) => setEditForm({...editForm, tags: e.target.value})} 
+                      placeholder="tag1, tag2"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium mb-1 block">Source Type</label>
+                    <Input 
+                      value={editForm.source_type} 
+                      onChange={(e) => setEditForm({...editForm, source_type: e.target.value})} 
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium mb-1 block">Source URI</label>
+                    <Input 
+                      value={editForm.source_uri} 
+                      onChange={(e) => setEditForm({...editForm, source_uri: e.target.value})} 
+                    />
                   </div>
                 </div>
+              ) : (
+                <>
+                  <div>
+                    <div className="font-medium text-muted-foreground mb-1">Note ID</div>
+                    <div className="font-mono text-xs break-all bg-muted p-1.5 rounded">{note.note_id}</div>
+                  </div>
+                  <div>
+                    <div className="font-medium text-muted-foreground mb-1">Path</div>
+                    <div className="font-mono text-xs break-all">{note.path}</div>
+                  </div>
+                  <div>
+                    <div className="font-medium text-muted-foreground mb-1">Source Type</div>
+                    <div className="capitalize">{note.source_type}</div>
+                  </div>
+                  {note.source_uri && (
+                    <div>
+                      <div className="font-medium text-muted-foreground mb-1">Source URI</div>
+                      <a 
+                        href={note.source_uri} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline flex items-center gap-1 break-all"
+                      >
+                        {note.source_uri} <ExternalLink className="h-3 w-3 inline-block flex-shrink-0" />
+                      </a>
+                    </div>
+                  )}
+                  <div>
+                    <div className="font-medium text-muted-foreground mb-1">Created</div>
+                    <div>{new Date(note.created_at).toLocaleString()}</div>
+                  </div>
+                  <div>
+                    <div className="font-medium text-muted-foreground mb-1">Indexed</div>
+                    <div>{note.indexed_at ? new Date(note.indexed_at).toLocaleString() : "Not indexed yet"}</div>
+                  </div>
+                  
+                  {note.tags && note.tags.length > 0 && (
+                    <div>
+                      <div className="font-medium text-muted-foreground mb-2">Tags</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {note.tags.map(tag => (
+                          <Badge key={tag} variant="secondary" className="font-normal">{tag}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
