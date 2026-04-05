@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Search, Trash2, Copy, CheckCircle2 } from "lucide-react";
+import { Search, Trash2, Copy, CheckCircle2, History, Check, X } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
 import { useQueryKB, useQueryResults, useDeleteQueryResult } from "../hooks/useApi";
 import { useToast } from "../hooks/use-toast";
 import ReactMarkdown from "react-markdown";
@@ -16,6 +17,8 @@ export default function QueryPage() {
   const [mode, setMode] = useState<"auto" | "semantic" | "semantic_plus_graph" | "cypher" | "hybrid">("auto");
   const [activeResult, setActiveResult] = useState<QueryResultItem | QueryResponse | null>(null);
   const [isCopied, setIsCopied] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   
   const { toast } = useToast();
 
@@ -36,11 +39,14 @@ export default function QueryPage() {
   const handleSelectHistory = (item: QueryResultItem) => {
     setActiveResult(item);
     setQuery(item.query_text);
+    setIsHistoryOpen(false);
+    setPendingDeleteId(null);
   };
 
   const handleDeleteHistory = (e: React.MouseEvent, queryId: string) => {
     e.stopPropagation();
     deleteQuery(queryId);
+    setPendingDeleteId(null);
     if (activeResult && (activeResult as any).query_id === queryId) {
       setActiveResult(null);
       setQuery("");
@@ -59,50 +65,104 @@ export default function QueryPage() {
     }
   };
 
+  const historyList = (
+    <div className="flex-1 overflow-y-auto space-y-2 pr-2">
+      {isHistoryLoading ? (
+        <p className="text-sm text-muted-foreground">Loading history...</p>
+      ) : history?.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No past queries.</p>
+      ) : (
+        history?.map((item) => (
+          <div
+            key={item.query_id}
+            onClick={() => handleSelectHistory(item)}
+            className={`p-3.5 rounded-xl border cursor-pointer group transition-all duration-200 flex justify-between items-start ${
+              activeResult && (activeResult as any).query_id === item.query_id
+                ? "bg-secondary border-primary shadow-sm"
+                : "bg-card hover:bg-secondary border-border hover:shadow-sm"
+            }`}
+          >
+            <div className="flex-1 overflow-hidden pr-2">
+              <p className="text-sm font-medium truncate">{item.query_text}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {new Date(item.created_at).toLocaleDateString()}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={`h-8 w-8 transition-opacity text-destructive hover:bg-destructive/10 -mt-1 -mr-1 shrink-0 ${
+                pendingDeleteId === item.query_id ? "hidden" : "opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+              }`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setPendingDeleteId(item.query_id);
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+            {pendingDeleteId === item.query_id && (
+              <div className="flex items-center gap-1 shrink-0 -mt-1 -mr-1">
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => handleDeleteHistory(e, item.query_id)}
+                >
+                  <Check className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPendingDeleteId(null);
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  );
+
   return (
     <div className="grid h-full min-h-0 grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-6">
       <div className="hidden h-full min-h-0 flex-col overflow-hidden border-r border-border pr-4 lg:flex">
         <h2 className="text-lg font-semibold mb-4">Query History</h2>
-        <div className="flex-1 overflow-y-auto space-y-2 pr-2">
-          {isHistoryLoading ? (
-            <p className="text-sm text-muted-foreground">Loading history...</p>
-          ) : history?.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No past queries.</p>
-          ) : (
-            history?.map((item) => (
-              <div
-                key={item.query_id}
-                onClick={() => handleSelectHistory(item)}
-                className={`p-3 rounded-md border cursor-pointer group transition-colors flex justify-between items-start ${
-                  activeResult && (activeResult as any).query_id === item.query_id
-                    ? "bg-secondary border-primary"
-                    : "bg-card hover:bg-secondary border-border"
-                }`}
-              >
-                <div className="flex-1 overflow-hidden pr-2">
-                  <p className="text-sm font-medium truncate">{item.query_text}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {new Date(item.created_at).toLocaleDateString()}
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/10 -mt-1 -mr-1 shrink-0"
-                  onClick={(e) => handleDeleteHistory(e, item.query_id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            ))
-          )}
-        </div>
+        {historyList}
       </div>
 
       <div className="min-w-0 space-y-6 pb-12">
-        <div className="flex flex-col space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">Query Knowledge Base</h1>
-          <p className="text-muted-foreground">Ask questions and get answers synthesized from your notes.</p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col space-y-2">
+            <h1 className="text-3xl font-bold tracking-tight">Query Knowledge Base</h1>
+            <p className="text-muted-foreground">Ask questions and get answers synthesized from your notes.</p>
+          </div>
+          <Dialog
+            open={isHistoryOpen}
+            onOpenChange={(open) => {
+              setIsHistoryOpen(open);
+              if (!open) setPendingDeleteId(null);
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className="shrink-0 lg:hidden">
+                <History className="h-4 w-4 mr-2" />
+                History
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="w-[calc(100vw-2rem)] max-w-md max-h-[80vh] overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl">
+              <DialogHeader className="px-5 pt-5 pb-3 border-b border-border bg-background/80">
+                <DialogTitle className="text-xl">Query History</DialogTitle>
+              </DialogHeader>
+              <div className="px-4 pb-4 pt-3 overflow-y-auto">{historyList}</div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         <form onSubmit={handleSearch} className="flex flex-col gap-2 xl:flex-row">
@@ -198,7 +258,22 @@ export default function QueryPage() {
                         <a href={`/notes/${note.note_id}`} className="text-primary hover:underline font-medium block">
                           {note.title}
                         </a>
-                        <span className="text-muted-foreground text-xs">{note.note_id}</span>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-muted-foreground text-xs">{note.note_id}</span>
+                          {note.credibility_score != null && (
+                            <span className={`text-xs ${
+                              note.credibility_score >= 0.8 ? 'text-green-600 dark:text-green-400' :
+                              note.credibility_score >= 0.5 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'
+                            }`}>
+                              {(note.credibility_score * 100).toFixed(0)}% cred
+                            </span>
+                          )}
+                          {note.decay_multiplier != null && note.decay_multiplier < 0.7 && (
+                            <span className="text-xs text-muted-foreground">
+                              {(note.decay_multiplier * 100).toFixed(0)}% fresh
+                            </span>
+                          )}
+                        </div>
                       </li>
                     ))}
                     {(!activeResult.supporting_notes || activeResult.supporting_notes.length === 0) && (

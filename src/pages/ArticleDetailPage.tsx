@@ -251,8 +251,26 @@ export default function ArticleDetailPage() {
                             <CardTitle className="text-sm line-clamp-2">{note.title}</CardTitle>
                           </CardHeader>
                           <CardContent className="p-4 pt-2">
-                            <div className="flex items-center text-xs text-muted-foreground gap-1">
-                              <FileText className="h-3 w-3" /> Note
+                            <div className="flex items-center justify-between text-xs text-muted-foreground">
+                              <div className="flex items-center gap-1">
+                                <FileText className="h-3 w-3" /> Note
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                {note.needs_review && (
+                                  <Badge className="bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700 text-[10px] h-4 px-1">
+                                    Review
+                                  </Badge>
+                                )}
+                                {note.credibility_score != null && (
+                                  <span
+                                    className={`inline-block h-2 w-2 rounded-full ${
+                                      note.credibility_score >= 0.8 ? 'bg-green-500' :
+                                      note.credibility_score >= 0.5 ? 'bg-yellow-500' : 'bg-red-500'
+                                    }`}
+                                    title={`Credibility: ${(note.credibility_score * 100).toFixed(0)}%`}
+                                  />
+                                )}
+                              </div>
                             </div>
                           </CardContent>
                         </Card>

@@ -326,6 +326,71 @@ export default function NoteDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          {!isEditing && (note.decay_multiplier != null || note.credibility_score != null) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Scoring</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm">
+                {note.decay_multiplier != null && (
+                  <div>
+                    <div className="font-medium text-muted-foreground mb-1">Decay</div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            note.decay_multiplier >= 0.7 ? 'bg-green-500' :
+                            note.decay_multiplier >= 0.4 ? 'bg-yellow-500' : 'bg-red-500'
+                          }`}
+                          style={{ width: `${(note.decay_multiplier * 100).toFixed(0)}%` }}
+                        />
+                      </div>
+                      <span className="text-xs font-mono w-12 text-right">
+                        {(note.decay_multiplier * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {note.credibility_score != null && (
+                  <div>
+                    <div className="font-medium text-muted-foreground mb-1">Credibility</div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            note.credibility_score >= 0.8 ? 'bg-green-500' :
+                            note.credibility_score >= 0.5 ? 'bg-yellow-500' : 'bg-red-500'
+                          }`}
+                          style={{ width: `${(note.credibility_score * 100).toFixed(0)}%` }}
+                        />
+                      </div>
+                      <span className="text-xs font-mono w-12 text-right">
+                        {(note.credibility_score * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {note.access_count != null && (
+                  <div>
+                    <div className="font-medium text-muted-foreground mb-1">Access Count</div>
+                    <div>{note.access_count}</div>
+                  </div>
+                )}
+                {note.last_accessed_at && (
+                  <div>
+                    <div className="font-medium text-muted-foreground mb-1">Last Accessed</div>
+                    <div>{new Date(note.last_accessed_at).toLocaleString()}</div>
+                  </div>
+                )}
+                {note.needs_review && (
+                  <Badge className="bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700">
+                    Needs Review
+                  </Badge>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>

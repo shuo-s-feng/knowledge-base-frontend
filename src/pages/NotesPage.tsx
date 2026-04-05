@@ -61,12 +61,30 @@ export default function NotesPage() {
               <Card className="h-full hover:border-primary/50 transition-colors cursor-pointer">
                 <CardHeader className="pb-3">
                   <div className="flex justify-between items-start mb-2">
-                    <Badge variant={note.status === 'active' ? 'default' : 'secondary'} className="mb-2">
-                      {note.status}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(note.updated_at).toLocaleDateString()}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant={note.status === 'active' ? 'default' : 'secondary'}>
+                        {note.status}
+                      </Badge>
+                      {note.needs_review && (
+                        <Badge className="bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700">
+                          Needs Review
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {note.credibility_score != null && (
+                        <span
+                          className={`inline-block h-2 w-2 rounded-full ${
+                            note.credibility_score >= 0.8 ? 'bg-green-500' :
+                            note.credibility_score >= 0.5 ? 'bg-yellow-500' : 'bg-red-500'
+                          }`}
+                          title={`Credibility: ${(note.credibility_score * 100).toFixed(0)}%`}
+                        />
+                      )}
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(note.updated_at).toLocaleDateString()}
+                      </span>
+                    </div>
                   </div>
                   <CardTitle className="line-clamp-2 leading-tight">{note.title}</CardTitle>
                   <CardDescription className="truncate">

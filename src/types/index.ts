@@ -11,6 +11,11 @@ export interface NoteFile {
   updated_at: string;
   indexed_at?: string;
   body?: string; // Included when fetching a single note
+  last_accessed_at?: string | null;
+  access_count?: number;
+  needs_review?: boolean;
+  decay_multiplier?: number | null;
+  credibility_score?: number | null;
 }
 
 export interface UpdateNoteRequest {
@@ -74,7 +79,7 @@ export interface QueryResponse {
   mode_used: string;
   summary: string;
   answer: string;
-  supporting_notes: { note_id: string; title: string }[];
+  supporting_notes: { note_id: string; title: string; credibility_score?: number | null; decay_multiplier?: number | null }[];
   provenance: { note_id: string; chunk_id: string }[];
   conflicts: { description: string; note_ids: string[] }[];
   latency_ms: number;
@@ -86,7 +91,7 @@ export interface QueryResultItem {
   retrieval_mode: string;
   answer: string;
   summary: string;
-  supporting_notes: { note_id: string; title: string }[];
+  supporting_notes: { note_id: string; title: string; credibility_score?: number | null; decay_multiplier?: number | null }[];
   provenance: { note_id: string; chunk_id: string }[];
   conflicts: { description: string; note_ids: string[] }[];
   latency_ms: number;
