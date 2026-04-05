@@ -10,8 +10,7 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { useToast } from "../hooks/use-toast";
 import JobProgressBanner from "../components/JobProgressBanner";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import MarkdownRenderer from "../components/MarkdownRenderer";
 
 export default function NoteDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -255,10 +254,10 @@ export default function NoteDetailPage() {
                 </div>
               </div>
 
-              <div className="markdown-content prose dark:prose-invert max-w-none bg-card border rounded-lg p-6 md:p-8">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              <div className="markdown-content bg-card border rounded-lg p-6 md:p-8">
+                <MarkdownRenderer>
                   {note.body || "*No content body available.*"}
-                </ReactMarkdown>
+                </MarkdownRenderer>
               </div>
             </>
           )}

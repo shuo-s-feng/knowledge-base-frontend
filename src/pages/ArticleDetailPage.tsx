@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Edit, Trash, Save, X, FileText } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useArticle, useUpdateArticle, useDeleteArticle, useJobPolling } from "../hooks/useApi";
+import { useArticle, useUpdateArticle, useDeleteArticle, useJobPolling, useActiveArticleJob } from "../hooks/useApi";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
@@ -10,6 +10,7 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { useToast } from "../hooks/use-toast";
 import JobProgressBanner from "../components/JobProgressBanner";
+import MarkdownRenderer from "../components/MarkdownRenderer";
 
 export default function ArticleDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,6 +45,20 @@ export default function ArticleDetailPage() {
       setDeleteJobId(null);
     }
   }, [deleteJobStatus?.status]);
+
+  // Recover in-flight jobs after navigation or refresh
+  const { data: recoveredJob } = useActiveArticleJob(id);
+
+  useEffect(() => {
+    if (!recoveredJob) return;
+    if (activeJobId || deleteJobId) return; // Don't overwrite a job triggered this session
+
+    if (recoveredJob.job_type === "delete_article") {
+      setDeleteJobId(recoveredJob.job_id);
+    } else {
+      setActiveJobId(recoveredJob.job_id);
+    }
+  }, [recoveredJob]);
 
   const [editForm, setEditForm] = useState({
     title: "",
@@ -294,8 +309,10 @@ export default function ArticleDetailPage() {
               {article.raw_text && (
                 <div className="bg-card border rounded-lg p-6">
                   <h3 className="text-lg font-semibold mb-4 border-b pb-2">Raw Text Preview</h3>
-                  <div className="prose dark:prose-invert max-w-none text-sm whitespace-pre-wrap font-mono bg-muted/50 p-4 rounded overflow-auto max-h-[500px]">
-                    {article.raw_text}
+                  <div className="bg-muted/50 p-4 rounded overflow-auto max-h-[500px]">
+                    <MarkdownRenderer className="prose dark:prose-invert max-w-none text-sm">
+                      {article.raw_text}
+                    </MarkdownRenderer>
                   </div>
                 </div>
               )}
