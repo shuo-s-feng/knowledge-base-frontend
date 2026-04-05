@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Edit, Trash, Save, X, FileText } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useArticle, useUpdateArticle, useDeleteArticle, useJobPolling } from "../hooks/useApi";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { useToast } from "../hooks/use-toast";
-import { Progress } from "../components/ui/progress";
+import JobProgressBanner from "../components/JobProgressBanner";
 
 export default function ArticleDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -17,10 +18,32 @@ export default function ArticleDetailPage() {
   const updateArticle = useUpdateArticle();
   const deleteArticle = useDeleteArticle();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const [isEditing, setIsEditing] = useState(false);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const { data: jobStatus } = useJobPolling(activeJobId);
+  const [deleteJobId, setDeleteJobId] = useState<string | null>(null);
+  const { data: deleteJobStatus } = useJobPolling(deleteJobId);
+
+  useEffect(() => {
+    if (!deleteJobId || !deleteJobStatus) return;
+
+    if (deleteJobStatus.status === "completed") {
+      queryClient.invalidateQueries({ queryKey: ["articles"] });
+      toast({ title: "Article Deleted" });
+      navigate("/articles");
+    }
+
+    if (deleteJobStatus.status === "failed") {
+      toast({
+        variant: "destructive",
+        title: "Delete Failed",
+        description: deleteJobStatus.error || "Unknown error",
+      });
+      setDeleteJobId(null);
+    }
+  }, [deleteJobStatus?.status]);
 
   const [editForm, setEditForm] = useState({
     title: "",
@@ -78,9 +101,12 @@ export default function ArticleDetailPage() {
     if (!id) return;
     if (window.confirm("Are you sure you want to delete this article? This will also delete all child notes.")) {
       deleteArticle.mutate(id, {
-        onSuccess: () => {
-          toast({ title: "Article Deleted" });
-          navigate("/articles");
+        onSuccess: (res) => {
+          setDeleteJobId(res.job_id);
+          toast({
+            title: "Deleting Article",
+            description: "Deletion in progress...",
+          });
         },
         onError: (err: any) => {
           toast({
@@ -169,38 +195,21 @@ export default function ArticleDetailPage() {
       </div>
 
       {activeJobId && (
-        <Card className="border-primary/50 bg-primary/5">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Re-processing Job: {activeJobId}</CardTitle>
-            <CardDescription>
-              Status: <span className="font-semibold capitalize">{jobStatus?.status || "Loading..."}</span>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {jobStatus?.status === 'queued' && <Progress value={25} className="h-2" />}
-            {jobStatus?.status === 'running' && <Progress value={65} className="h-2" />}
-            {jobStatus?.status === 'completed' && <Progress value={100} className="h-2 bg-green-500" />}
-            {jobStatus?.status === 'failed' && <Progress value={100} className="h-2 bg-red-500" />}
-            
-            {jobStatus?.error && (
-              <div className="text-sm text-destructive mt-2">
-                Error: {jobStatus.error}
-              </div>
-            )}
+        <JobProgressBanner
+          jobStatus={jobStatus}
+          title="Re-processing article..."
+          onDismiss={() => setActiveJobId(null)}
+          showConflict
+        />
+      )}
 
-            {jobStatus?.result?.conflict && (
-              <div className="text-sm text-amber-600 mt-2 font-medium">
-                Conflict: Duplicate content detected.
-              </div>
-            )}
-            
-            {(jobStatus?.status === 'completed' || jobStatus?.status === 'failed') && (
-              <Button variant="outline" size="sm" onClick={() => setActiveJobId(null)}>
-                Dismiss
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+      {deleteJobId && (
+        <JobProgressBanner
+          jobStatus={deleteJobStatus}
+          title="Deleting article..."
+          variant="destructive"
+          onDismiss={() => setDeleteJobId(null)}
+        />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 pb-12">

@@ -7,10 +7,12 @@ import { Skeleton } from "../components/ui/skeleton";
 import { Search, Plus } from "lucide-react";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
+import ArticleCreateDialog from "../components/ArticleCreateDialog";
 
 export default function ArticlesPage() {
   const { data: articles, isLoading, error } = useArticlesList();
   const [searchTerm, setSearchTerm] = useState("");
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
   const filteredArticles = articles?.filter(article => 
     article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -25,10 +27,8 @@ export default function ArticlesPage() {
           <p className="text-muted-foreground">Manage full articles and documents.</p>
         </div>
         
-        <Button asChild className="gap-2">
-          <Link to="/compose">
-            <Plus className="h-4 w-4" /> Add Article
-          </Link>
+        <Button className="gap-2" onClick={() => setCreateDialogOpen(true)}>
+          <Plus className="h-4 w-4" /> Add Article
         </Button>
       </div>
 
@@ -107,6 +107,8 @@ export default function ArticlesPage() {
           )}
         </div>
       )}
+
+      <ArticleCreateDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
     </div>
   );
 }

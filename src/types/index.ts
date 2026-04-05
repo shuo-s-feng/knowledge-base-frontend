@@ -63,6 +63,8 @@ export interface IngestionJob {
   status: 'queued' | 'running' | 'completed' | 'failed';
   error?: string | null;
   result?: any;
+  progress_pct?: number;
+  progress_step?: string;
   created_at: string;
   started_at?: string | null;
   finished_at?: string | null;

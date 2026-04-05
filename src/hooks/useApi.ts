@@ -41,8 +41,9 @@ export const useJobPolling = (jobId: string | null) => {
       if (status === 'completed' || status === 'failed') {
         return false; // Stop polling
       }
-      return 3000; // Poll every 3s
+      return 1000; // Poll every 1s for responsive feedback
     },
+    refetchIntervalInBackground: true, // Keep polling even when tab is in background
   });
 };
 
@@ -193,8 +194,9 @@ export const useUpdateArticle = () => {
 export const useDeleteArticle = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (articleId: string): Promise<void> => {
-      await apiClient.delete(`/articles/${articleId}`);
+    mutationFn: async (articleId: string): Promise<JobResponse> => {
+      const response = await apiClient.delete<JobResponse>(`/articles/${articleId}`);
+      return response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['articles'] });

@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, RefreshCw, ExternalLink, Edit, Trash, Save, X } from "lucide-react";
-import { useNote, useReindexNote, useUpdateNote, useDeleteNote } from "../hooks/useApi";
+import { useNote, useReindexNote, useUpdateNote, useDeleteNote, useJobPolling } from "../hooks/useApi";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { useToast } from "../hooks/use-toast";
+import JobProgressBanner from "../components/JobProgressBanner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -19,8 +21,30 @@ export default function NoteDetailPage() {
   const updateNote = useUpdateNote();
   const deleteNote = useDeleteNote();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [reindexJobId, setReindexJobId] = useState<string | null>(null);
+  const { data: reindexJobStatus } = useJobPolling(reindexJobId);
+
+  useEffect(() => {
+    if (!reindexJobId || !reindexJobStatus) return;
+
+    if (reindexJobStatus.status === "completed") {
+      queryClient.invalidateQueries({ queryKey: ["note", id] });
+      toast({ title: "Reindexing completed" });
+      setReindexJobId(null);
+    }
+
+    if (reindexJobStatus.status === "failed") {
+      toast({
+        variant: "destructive",
+        title: "Reindexing failed",
+        description: reindexJobStatus.error || "Unknown error",
+      });
+      setReindexJobId(null);
+    }
+  }, [reindexJobStatus?.status]);
   const [editForm, setEditForm] = useState({
     title: "",
     body: "",
@@ -47,6 +71,7 @@ export default function NoteDetailPage() {
     if (!id) return;
     reindex.mutate(id, {
       onSuccess: (res) => {
+        setReindexJobId(res.job_id);
         toast({
           title: "Reindexing Started",
           description: `Job ID: ${res.job_id}`,
@@ -191,6 +216,13 @@ export default function NoteDetailPage() {
           )}
         </div>
       </div>
+
+      {reindexJobId && reindexJobStatus && reindexJobStatus.status !== "completed" && reindexJobStatus.status !== "failed" && (
+        <JobProgressBanner
+          jobStatus={reindexJobStatus}
+          title="Reindexing in progress"
+        />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 pb-12">
         <div className="lg:col-span-3 space-y-6">
