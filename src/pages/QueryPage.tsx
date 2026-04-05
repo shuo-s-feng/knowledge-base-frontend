@@ -8,8 +8,7 @@ import { Badge } from "../components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
 import { useQueryKB, useQueryResults, useDeleteQueryResult } from "../hooks/useApi";
 import { useToast } from "../hooks/use-toast";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import MarkdownRenderer from "../components/MarkdownRenderer";
 import type { QueryResultItem, QueryResponse } from "../types";
 
 export default function QueryPage() {
@@ -216,10 +215,10 @@ export default function QueryPage() {
                     {isCopied ? "Copied" : "Copy"}
                   </Button>
                 </CardHeader>
-                <CardContent className="markdown-content prose dark:prose-invert max-w-none break-words [overflow-wrap:anywhere]">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                <CardContent className="markdown-content max-w-none break-words [overflow-wrap:anywhere]">
+                  <MarkdownRenderer>
                     {activeResult.answer}
-                  </ReactMarkdown>
+                  </MarkdownRenderer>
                 </CardContent>
               </Card>
 
@@ -282,6 +281,27 @@ export default function QueryPage() {
                   </ul>
                 </CardContent>
               </Card>
+
+              {(activeResult as QueryResponse).image_results?.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Related Images</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {(activeResult as QueryResponse).image_results.map((img) => (
+                      <div key={img.image_id} className="space-y-1">
+                        <img
+                          src={`http://localhost:8000${img.url}`}
+                          alt={img.caption}
+                          className="w-full h-auto rounded-lg border"
+                          loading="lazy"
+                        />
+                        <p className="text-xs text-muted-foreground">{img.caption}</p>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
 
               <Card>
                 <CardHeader>

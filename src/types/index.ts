@@ -76,6 +76,13 @@ export interface QueryRequest {
   top_k?: number;
 }
 
+export interface ImageResult {
+  image_id: string;
+  url: string;
+  caption: string;
+  score: number;
+}
+
 export interface QueryResponse {
   query_id: string;
   mode_used: string;
@@ -84,6 +91,7 @@ export interface QueryResponse {
   supporting_notes: { note_id: string; title: string; credibility_score?: number | null; decay_multiplier?: number | null }[];
   provenance: { note_id: string; chunk_id: string }[];
   conflicts: { description: string; note_ids: string[] }[];
+  image_results: ImageResult[];
   latency_ms: number;
 }
 
