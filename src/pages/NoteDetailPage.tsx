@@ -14,6 +14,7 @@ import MarkdownRenderer from "../components/MarkdownRenderer";
 
 interface LocationState {
   fromArticle?: { id: string; title: string };
+  fromQuery?: { id: string; text: string };
 }
 
 export default function NoteDetailPage() {
@@ -22,6 +23,7 @@ export default function NoteDetailPage() {
   const location = useLocation();
   const locationState = location.state as LocationState | null;
   const fromArticle = locationState?.fromArticle;
+  const fromQuery = locationState?.fromQuery;
   const { data: note, isLoading, error } = useNote(id);
   const reindex = useReindexNote();
   const updateNote = useUpdateNote();
@@ -159,7 +161,18 @@ export default function NoteDetailPage() {
     <div className="flex flex-col h-full space-y-6">
       <div className="flex items-center justify-between">
         <nav className="flex items-center gap-1 text-sm text-muted-foreground">
-          {fromArticle ? (
+          {fromQuery ? (
+            <>
+              <Link to="/" className="hover:text-foreground transition-colors">
+                Query History
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <Link to={`/query/${fromQuery.id}`} className="hover:text-foreground transition-colors truncate max-w-[200px]">
+                {fromQuery.text}
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </>
+          ) : fromArticle ? (
             <>
               <Link to="/articles" className="hover:text-foreground transition-colors">
                 Articles

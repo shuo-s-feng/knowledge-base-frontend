@@ -61,7 +61,7 @@ export interface UpdateArticleRequest {
 
 export interface IngestionJob {
   job_id: string;
-  job_type: 'create_article' | 'update_article' | 'delete_article' | 'reindex_note' | 'rebuild_graph' | 'rebuild_vectors';
+  job_type: 'create_article' | 'update_article' | 'delete_article' | 'reindex_note' | 'rebuild_graph' | 'rebuild_vectors' | 'query';
   status: 'queued' | 'running' | 'completed' | 'failed';
   error?: string | null;
   result?: any;

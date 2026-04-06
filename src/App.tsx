@@ -9,6 +9,7 @@ import NotesPage from "./pages/NotesPage";
 import NoteDetailPage from "./pages/NoteDetailPage";
 import ArticlesPage from "./pages/ArticlesPage";
 import ArticleDetailPage from "./pages/ArticleDetailPage";
+import QueryResultDetailPage from "./pages/QueryResultDetailPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,6 +28,7 @@ function App() {
           <Routes>
             <Route path="/" element={<AppLayout />}>
               <Route index element={<QueryPage />} />
+              <Route path="query/:id" element={<QueryResultDetailPage />} />
               <Route path="articles" element={<ArticlesPage />} />
               <Route path="articles/:id" element={<ArticleDetailPage />} />
               <Route path="notes" element={<NotesPage />} />

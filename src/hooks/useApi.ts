@@ -13,16 +13,12 @@ import type {
   UpdateNoteRequest,
 } from '../types';
 
-// Query Hook
+// Query Hook — kicks off a background job
 export const useQueryKB = () => {
-  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: QueryRequest): Promise<QueryResponse> => {
-      const response = await apiClient.post<QueryResponse>('/query', data);
+    mutationFn: async (data: QueryRequest): Promise<JobResponse> => {
+      const response = await apiClient.post<JobResponse>('/query', data);
       return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['query-results'] });
     },
   });
 };
@@ -87,6 +83,18 @@ export const useNotesList = () => {
       const response = await apiClient.get<NoteFile[]>('/notes');
       return response.data;
     },
+  });
+};
+
+// Single Query Result Hook
+export const useQueryResult = (queryId: string | undefined) => {
+  return useQuery({
+    queryKey: ['query-result', queryId],
+    queryFn: async (): Promise<QueryResultItem> => {
+      const response = await apiClient.get<QueryResultItem>(`/query-results/${queryId}`);
+      return response.data;
+    },
+    enabled: !!queryId,
   });
 };
 
