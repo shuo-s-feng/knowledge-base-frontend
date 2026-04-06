@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, RefreshCw, ExternalLink, Edit, Trash, Save, X } from "lucide-react";
+import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
+import { ChevronRight, RefreshCw, ExternalLink, Edit, Trash, Save, X } from "lucide-react";
 import { useNote, useReindexNote, useUpdateNote, useDeleteNote, useJobPolling } from "../hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "../components/ui/button";
@@ -12,9 +12,16 @@ import { useToast } from "../hooks/use-toast";
 import JobProgressBanner from "../components/JobProgressBanner";
 import MarkdownRenderer from "../components/MarkdownRenderer";
 
+interface LocationState {
+  fromArticle?: { id: string; title: string };
+}
+
 export default function NoteDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const locationState = location.state as LocationState | null;
+  const fromArticle = locationState?.fromArticle;
   const { data: note, isLoading, error } = useNote(id);
   const reindex = useReindexNote();
   const updateNote = useUpdateNote();
@@ -140,8 +147,8 @@ export default function NoteDetailPage() {
       <div className="flex flex-col items-center justify-center h-64 space-y-4">
         <div className="text-destructive text-lg font-medium">Failed to load note</div>
         <Button asChild variant="outline">
-          <Link to="/notes">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Notes
+          <Link to={fromArticle ? `/articles/${fromArticle.id}` : "/notes"}>
+            Back to {fromArticle ? "Article" : "Notes"}
           </Link>
         </Button>
       </div>
@@ -151,11 +158,28 @@ export default function NoteDetailPage() {
   return (
     <div className="flex flex-col h-full space-y-6">
       <div className="flex items-center justify-between">
-        <Button asChild variant="ghost" size="sm" className="gap-2">
-          <Link to="/notes">
-            <ArrowLeft className="h-4 w-4" /> Back
-          </Link>
-        </Button>
+        <nav className="flex items-center gap-1 text-sm text-muted-foreground">
+          {fromArticle ? (
+            <>
+              <Link to="/articles" className="hover:text-foreground transition-colors">
+                Articles
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <Link to={`/articles/${fromArticle.id}`} className="hover:text-foreground transition-colors truncate max-w-[200px]">
+                {fromArticle.title}
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </>
+          ) : (
+            <>
+              <Link to="/notes" className="hover:text-foreground transition-colors">
+                Notes
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </>
+          )}
+          <span className="text-foreground font-medium truncate max-w-[200px]">{note?.title}</span>
+        </nav>
         <div className="flex gap-2">
           {!isEditing ? (
             <>
@@ -349,6 +373,23 @@ export default function NoteDetailPage() {
                       <div className="flex flex-wrap gap-1.5">
                         {note.tags.map(tag => (
                           <Badge key={tag} variant="secondary" className="font-normal">{tag}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {note.article_ids && note.article_ids.length > 0 && (
+                    <div>
+                      <div className="font-medium text-muted-foreground mb-2">Parent Articles</div>
+                      <div className="space-y-1.5">
+                        {note.article_ids.map(articleId => (
+                          <Link
+                            key={articleId}
+                            to={`/articles/${articleId}`}
+                            className="block text-xs font-mono text-primary hover:underline break-all"
+                          >
+                            {articleId}
+                          </Link>
                         ))}
                       </div>
                     </div>

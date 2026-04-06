@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ExternalLink, Edit, Trash, Save, X, FileText } from "lucide-react";
+import { ChevronRight, ExternalLink, Edit, Trash, Save, X, FileText } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useArticle, useUpdateArticle, useDeleteArticle, useJobPolling, useActiveArticleJob } from "../hooks/useApi";
 import { Button } from "../components/ui/button";
@@ -144,7 +144,7 @@ export default function ArticleDetailPage() {
         <div className="text-destructive text-lg font-medium">Failed to load article</div>
         <Button asChild variant="outline">
           <Link to="/articles">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Articles
+            Back to Articles
           </Link>
         </Button>
       </div>
@@ -154,11 +154,13 @@ export default function ArticleDetailPage() {
   return (
     <div className="flex flex-col h-full space-y-6">
       <div className="flex items-center justify-between">
-        <Button asChild variant="ghost" size="sm" className="gap-2">
-          <Link to="/articles">
-            <ArrowLeft className="h-4 w-4" /> Back
+        <nav className="flex items-center gap-1 text-sm text-muted-foreground">
+          <Link to="/articles" className="hover:text-foreground transition-colors">
+            Articles
           </Link>
-        </Button>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="text-foreground font-medium truncate max-w-[300px]">{article.title}</span>
+        </nav>
         <div className="flex gap-2">
           {!isEditing ? (
             <>
@@ -266,7 +268,7 @@ export default function ArticleDetailPage() {
                 {article.notes && article.notes.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {article.notes.map((note) => (
-                      <Link key={note.note_id} to={`/notes/${note.note_id}`}>
+                      <Link key={note.note_id} to={`/notes/${note.note_id}`} state={{ fromArticle: { id: article.article_id, title: article.title } }}>
                         <Card className="h-full hover:border-primary/50 transition-colors cursor-pointer">
                           <CardHeader className="p-4 pb-2">
                             <div className="flex justify-between items-start mb-1">

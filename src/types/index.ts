@@ -7,6 +7,8 @@ export interface NoteFile {
   source_type: string;
   source_uri?: string;
   tags: string[];
+  article_count?: number;
+  article_ids?: string[];
   created_at: string;
   updated_at: string;
   indexed_at?: string;

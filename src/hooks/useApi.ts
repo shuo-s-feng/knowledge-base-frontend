@@ -164,6 +164,21 @@ export const useArticle = (articleId: string | undefined) => {
   });
 };
 
+export const useActiveArticleJob = (articleId: string | undefined) => {
+  return useQuery({
+    queryKey: ['article-active-job', articleId],
+    queryFn: async (): Promise<IngestionJob | null> => {
+      const response = await apiClient.get(`/articles/${articleId}/active-job`);
+      if (response.status === 204) return null;
+      return response.data;
+    },
+    enabled: !!articleId,
+    staleTime: 0,
+    refetchOnMount: 'always' as const,
+    retry: false,
+  });
+};
+
 export const useCreateArticle = () => {
   const queryClient = useQueryClient();
   return useMutation({
