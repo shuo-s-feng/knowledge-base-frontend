@@ -213,30 +213,80 @@ export default function GraphPage() {
     return { nodes: visibleNodes, links: visibleLinks };
   }, [data, showEntities, showTopics, showArticles]);
 
+  // Track previous selection to distinguish first-select vs switch
+  const prevSelectedRef = useRef<GraphNode | null>(null);
+  const clickedPosRef = useRef<{ x: number; y: number } | null>(null);
+
   const handleNodeClick = useCallback((node: any) => {
+    clickedPosRef.current = { x: node.x, y: node.y };
     setSelectedNode((prev) =>
       prev && prev.id === node.id ? null : (node as GraphNode)
     );
   }, []);
 
-  // Zoom to fit the highlighted subgraph when selection or depth changes
+  // Zoom & force adjustments when selection changes
   useEffect(() => {
     const fg = graphRef.current;
     if (!fg) return;
-    if (highlightedIds) {
-      // Brief delay to let the render cycle complete
-      const t = setTimeout(() => {
-        fg.zoomToFit(400, 60, (node: any) => highlightedIds.has(node.id));
-      }, 50);
-      return () => clearTimeout(t);
-    } else {
-      // Deselected — zoom to fit all
+
+    const hadPrevSelection = prevSelectedRef.current !== null;
+    prevSelectedRef.current = selectedNode;
+
+    if (highlightedIds && selectedNode) {
+      // Tighten link distances for highlighted edges, push non-highlighted far apart
+      const linkForce = fg.d3Force("link");
+      if (linkForce) {
+        linkForce.distance((link: any) => {
+          const s = getId(link.source);
+          const t = getId(link.target);
+          return highlightedIds.has(s) && highlightedIds.has(t) ? 30 : 300;
+        });
+      }
+
+      // Stronger charge to pull highlighted nodes closer
+      const chargeForce = fg.d3Force("charge");
+      if (chargeForce) {
+        chargeForce.strength((node: any) =>
+          highlightedIds.has(node.id) ? -50 : -10
+        );
+      }
+
+      // Reheat simulation so nodes re-settle with new forces
+      fg.d3ReheatSimulation();
+
+      if (hadPrevSelection && clickedPosRef.current) {
+        // Switching nodes: pan to the new node, keep zoom level
+        const pos = clickedPosRef.current;
+        const t = setTimeout(() => {
+          fg.centerAt(pos.x, pos.y, 400);
+        }, 50);
+        return () => clearTimeout(t);
+      } else {
+        // First selection: zoom to fit the neighborhood
+        const ids = highlightedIds;
+        const t = setTimeout(() => {
+          fg.zoomToFit(400, 60, (node: any) => ids.has(node.id));
+        }, 50);
+        return () => clearTimeout(t);
+      }
+    } else if (hadPrevSelection) {
+      // Deselected (was previously selected) — restore default forces and zoom out
+      const linkForce = fg.d3Force("link");
+      if (linkForce) {
+        linkForce.distance(30);
+      }
+      const chargeForce = fg.d3Force("charge");
+      if (chargeForce) {
+        chargeForce.strength(-30);
+      }
+      fg.d3ReheatSimulation();
+
       const t = setTimeout(() => {
         fg.zoomToFit(400, 40);
       }, 50);
       return () => clearTimeout(t);
     }
-  }, [highlightedIds]);
+  }, [highlightedIds, selectedNode]);
 
   const paintNode = useCallback(
     (node: any, ctx: CanvasRenderingContext2D) => {
