@@ -85,6 +85,13 @@ export interface ImageResult {
   score: number;
 }
 
+export interface TraceStep {
+  step: string;
+  started_at_ms: number;
+  duration_ms: number;
+  data: Record<string, any>;
+}
+
 export interface QueryResponse {
   query_id: string;
   mode_used: string;
@@ -106,6 +113,7 @@ export interface QueryResultItem {
   supporting_notes: { note_id: string; title: string; credibility_score?: number | null; decay_multiplier?: number | null }[];
   provenance: { note_id: string; chunk_id: string }[];
   conflicts: { description: string; note_ids: string[] }[];
+  trace_steps?: TraceStep[];
   latency_ms: number;
   result_count: number;
   top_k: number;
@@ -115,4 +123,18 @@ export interface QueryResultItem {
 export interface JobResponse {
   job_id: string;
   status: string;
+}
+
+export interface LogEntry {
+  id: number;
+  timestamp: string;
+  level: 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'CRITICAL';
+  logger: string;
+  message: string;
+}
+
+export interface LogsResponse {
+  entries: LogEntry[];
+  cursor: number;
+  has_more: boolean;
 }

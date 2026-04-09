@@ -8,6 +8,7 @@ import { Skeleton } from "../components/ui/skeleton";
 import { useQueryResult } from "../hooks/useApi";
 import { useToast } from "../hooks/use-toast";
 import MarkdownRenderer from "../components/MarkdownRenderer";
+import QueryTraceTimeline from "../components/QueryTraceTimeline";
 
 
 export default function QueryResultDetailPage() {
@@ -106,6 +107,18 @@ export default function QueryResultDetailPage() {
                     </li>
                   ))}
                 </ul>
+              </CardContent>
+            </Card>
+          )}
+
+          {result.trace_steps && result.trace_steps.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Inference Trace</CardTitle>
+                <CardDescription>Step-by-step breakdown of the query pipeline</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <QueryTraceTimeline steps={result.trace_steps} />
               </CardContent>
             </Card>
           )}
