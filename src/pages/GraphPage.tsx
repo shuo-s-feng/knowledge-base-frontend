@@ -4,7 +4,7 @@ import ForceGraph2D from "react-force-graph-2d";
 import { X } from "lucide-react";
 import { useGraphData, useNote, useArticle } from "../hooks/useApi";
 import MarkdownRenderer from "../components/MarkdownRenderer";
-import type { GraphNode, GraphLink } from "../types";
+import type { GraphNode } from "../types";
 
 const NODE_COLORS: Record<string, string> = {
   note: "#3b82f6",
@@ -19,8 +19,6 @@ const NODE_SIZES: Record<string, number> = {
   entity: 4,
   topic: 6,
 };
-
-const DIM_OPACITY = 0.08;
 
 function getId(v: any): string {
   return typeof v === "object" && v !== null ? v.id : v;
@@ -143,9 +141,9 @@ function NodeDetailPanel({
         )}
 
         {body && (
-          <div className="border-t border-border pt-3 max-h-[60vh] overflow-y-auto">
+          <div className="border-t border-border pt-3">
             <MarkdownRenderer className="prose prose-sm dark:prose-invert max-w-none">
-              {body.length > 3000 ? body.substring(0, 3000) + "\n\n..." : body}
+              {body}
             </MarkdownRenderer>
           </div>
         )}
@@ -227,6 +225,9 @@ export default function GraphPage() {
       const isHighlighted = !highlightedIds || highlightedIds.has(node.id);
       const isSelected = selectedNode?.id === node.id;
 
+      // Hide unrelated nodes entirely when a node is selected
+      if (!isHighlighted) return;
+
       // Glow ring for selected node
       if (isSelected) {
         ctx.beginPath();
@@ -240,11 +241,10 @@ export default function GraphPage() {
 
       ctx.beginPath();
       ctx.arc(node.x, node.y, size, 0, 2 * Math.PI);
-      const baseColor = NODE_COLORS[node.type] || "#6b7280";
-      ctx.fillStyle = isHighlighted ? baseColor : `rgba(107,114,128,${DIM_OPACITY})`;
+      ctx.fillStyle = NODE_COLORS[node.type] || "#6b7280";
       ctx.fill();
 
-      if (isHighlighted && (node.type === "note" || node.type === "article")) {
+      if (node.type === "note" || node.type === "article") {
         ctx.font = "3px sans-serif";
         ctx.textAlign = "center";
         ctx.fillStyle = "#9ca3af";
@@ -277,7 +277,7 @@ export default function GraphPage() {
       if (highlightedIds.has(s) && highlightedIds.has(t)) {
         return "rgba(156,163,175,0.5)";
       }
-      return `rgba(156,163,175,${DIM_OPACITY})`;
+      return "rgba(0,0,0,0)";
     },
     [highlightedIds]
   );
@@ -287,7 +287,7 @@ export default function GraphPage() {
       if (!highlightedIds) return 1;
       const s = getId(link.source);
       const t = getId(link.target);
-      return highlightedIds.has(s) && highlightedIds.has(t) ? 1.5 : 0.3;
+      return highlightedIds.has(s) && highlightedIds.has(t) ? 1.5 : 0;
     },
     [highlightedIds]
   );
@@ -373,7 +373,7 @@ export default function GraphPage() {
           </div>
         </div>
 
-        {hoveredNode && !selectedNode && (
+        {hoveredNode && (
           <div className="absolute top-20 right-8 bg-card border rounded-md p-3 shadow-lg z-10 text-sm">
             <div className="font-medium">{hoveredNode.label}</div>
             <div className="text-muted-foreground capitalize">
