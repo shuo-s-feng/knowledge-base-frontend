@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import ForceGraph2D from "react-force-graph-2d";
 import { X } from "lucide-react";
 import { useGraphData, useNote, useArticle } from "../hooks/useApi";
-import type { GraphNode } from "../types";
+import MarkdownRenderer from "../components/MarkdownRenderer";
+import type { GraphNode, GraphLink } from "../types";
 
 const NODE_COLORS: Record<string, string> = {
   note: "#3b82f6",
@@ -18,6 +19,35 @@ const NODE_SIZES: Record<string, number> = {
   entity: 4,
   topic: 6,
 };
+
+const DIM_OPACITY = 0.08;
+
+function getId(v: any): string {
+  return typeof v === "object" && v !== null ? v.id : v;
+}
+
+/** BFS to find all nodes within `depth` hops of `startId`. */
+function getNeighborIds(
+  startId: string,
+  adjacency: Map<string, Set<string>>,
+  depth: number
+): Set<string> {
+  const visited = new Set<string>([startId]);
+  let frontier = [startId];
+  for (let d = 0; d < depth && frontier.length > 0; d++) {
+    const next: string[] = [];
+    for (const nid of frontier) {
+      for (const neighbor of adjacency.get(nid) ?? []) {
+        if (!visited.has(neighbor)) {
+          visited.add(neighbor);
+          next.push(neighbor);
+        }
+      }
+    }
+    frontier = next;
+  }
+  return visited;
+}
 
 function NodeDetailPanel({
   node,
@@ -35,8 +65,7 @@ function NodeDetailPanel({
 
   const isLoading = noteLoading || articleLoading;
   const title = noteData?.title ?? articleData?.title ?? node.label;
-  const body =
-    noteData?.body ?? articleData?.raw_text ?? null;
+  const body = noteData?.body ?? articleData?.raw_text ?? null;
   const detailPath =
     node.type === "note"
       ? `/notes/${node.id}`
@@ -45,7 +74,7 @@ function NodeDetailPanel({
         : null;
 
   return (
-    <div className="w-80 border-l border-border bg-card flex flex-col h-full overflow-hidden">
+    <div className="w-96 border-l border-border bg-card flex flex-col h-full overflow-hidden">
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -103,7 +132,9 @@ function NodeDetailPanel({
             </div>
             <div className="text-muted-foreground">
               <span className="capitalize">{articleData.status}</span>
-              {articleData.source_type && <> &middot; {articleData.source_type}</>}
+              {articleData.source_type && (
+                <> &middot; {articleData.source_type}</>
+              )}
               {articleData.note_count > 0 && (
                 <> &middot; {articleData.note_count} notes</>
               )}
@@ -112,15 +143,15 @@ function NodeDetailPanel({
         )}
 
         {body && (
-          <div className="text-sm text-foreground whitespace-pre-wrap break-words border-t border-border pt-3 max-h-[60vh] overflow-y-auto">
-            {body.length > 2000 ? body.substring(0, 2000) + "..." : body}
+          <div className="border-t border-border pt-3 max-h-[60vh] overflow-y-auto">
+            <MarkdownRenderer className="prose prose-sm dark:prose-invert max-w-none">
+              {body.length > 3000 ? body.substring(0, 3000) + "\n\n..." : body}
+            </MarkdownRenderer>
           </div>
         )}
 
         {(node.type === "entity" || node.type === "topic") && (
-          <p className="text-sm text-muted-foreground italic">
-            {node.label}
-          </p>
+          <p className="text-sm text-muted-foreground italic">{node.label}</p>
         )}
       </div>
       {detailPath && (
@@ -145,6 +176,28 @@ export default function GraphPage() {
   const [showEntities, setShowEntities] = useState(true);
   const [showTopics, setShowTopics] = useState(true);
   const [showArticles, setShowArticles] = useState(true);
+  const [highlightDepth, setHighlightDepth] = useState(2);
+
+  // Build adjacency map from all links (before filtering)
+  const adjacency = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    if (!data) return map;
+    for (const link of data.links) {
+      const s = getId(link.source);
+      const t = getId(link.target);
+      if (!map.has(s)) map.set(s, new Set());
+      if (!map.has(t)) map.set(t, new Set());
+      map.get(s)!.add(t);
+      map.get(t)!.add(s);
+    }
+    return map;
+  }, [data]);
+
+  // Compute highlighted node IDs based on selection
+  const highlightedIds = useMemo(() => {
+    if (!selectedNode) return null;
+    return getNeighborIds(selectedNode.id, adjacency, highlightDepth);
+  }, [selectedNode, adjacency, highlightDepth]);
 
   const filteredData = useMemo(() => {
     if (!data) return { nodes: [], links: [] };
@@ -155,8 +208,6 @@ export default function GraphPage() {
 
     const visibleNodes = data.nodes.filter((n) => !hiddenTypes.has(n.type));
     const visibleIds = new Set(visibleNodes.map((n) => n.id));
-    const getId = (v: any): string =>
-      typeof v === "object" && v !== null ? v.id : v;
     const visibleLinks = data.links.filter(
       (l) =>
         visibleIds.has(getId(l.source)) && visibleIds.has(getId(l.target))
@@ -165,18 +216,35 @@ export default function GraphPage() {
   }, [data, showEntities, showTopics, showArticles]);
 
   const handleNodeClick = useCallback((node: any) => {
-    setSelectedNode(node as GraphNode);
+    setSelectedNode((prev) =>
+      prev && prev.id === node.id ? null : (node as GraphNode)
+    );
   }, []);
 
   const paintNode = useCallback(
     (node: any, ctx: CanvasRenderingContext2D) => {
       const size = NODE_SIZES[node.type] || 5;
+      const isHighlighted = !highlightedIds || highlightedIds.has(node.id);
+      const isSelected = selectedNode?.id === node.id;
+
+      // Glow ring for selected node
+      if (isSelected) {
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, size + 3, 0, 2 * Math.PI);
+        ctx.fillStyle = "rgba(255,255,255,0.15)";
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
       ctx.beginPath();
       ctx.arc(node.x, node.y, size, 0, 2 * Math.PI);
-      ctx.fillStyle = NODE_COLORS[node.type] || "#6b7280";
+      const baseColor = NODE_COLORS[node.type] || "#6b7280";
+      ctx.fillStyle = isHighlighted ? baseColor : `rgba(107,114,128,${DIM_OPACITY})`;
       ctx.fill();
 
-      if (node.type === "note" || node.type === "article") {
+      if (isHighlighted && (node.type === "note" || node.type === "article")) {
         ctx.font = "3px sans-serif";
         ctx.textAlign = "center";
         ctx.fillStyle = "#9ca3af";
@@ -187,7 +255,7 @@ export default function GraphPage() {
         );
       }
     },
-    []
+    [highlightedIds, selectedNode]
   );
 
   const paintNodeArea = useCallback(
@@ -199,6 +267,29 @@ export default function GraphPage() {
       ctx.fill();
     },
     []
+  );
+
+  const linkColor = useCallback(
+    (link: any) => {
+      if (!highlightedIds) return "rgba(156,163,175,0.3)";
+      const s = getId(link.source);
+      const t = getId(link.target);
+      if (highlightedIds.has(s) && highlightedIds.has(t)) {
+        return "rgba(156,163,175,0.5)";
+      }
+      return `rgba(156,163,175,${DIM_OPACITY})`;
+    },
+    [highlightedIds]
+  );
+
+  const linkWidth = useCallback(
+    (link: any) => {
+      if (!highlightedIds) return 1;
+      const s = getId(link.source);
+      const t = getId(link.target);
+      return highlightedIds.has(s) && highlightedIds.has(t) ? 1.5 : 0.3;
+    },
+    [highlightedIds]
   );
 
   const entityCount =
@@ -267,6 +358,18 @@ export default function GraphPage() {
               />
               Topics ({topicCount})
             </label>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              Depth
+              <input
+                type="range"
+                min={1}
+                max={5}
+                value={highlightDepth}
+                onChange={(e) => setHighlightDepth(Number(e.target.value))}
+                className="w-20"
+              />
+              <span className="w-4 text-center">{highlightDepth}</span>
+            </label>
           </div>
         </div>
 
@@ -286,8 +389,8 @@ export default function GraphPage() {
             nodeId="id"
             nodeCanvasObject={paintNode}
             nodePointerAreaPaint={paintNodeArea}
-            linkColor={() => "rgba(156,163,175,0.3)"}
-            linkWidth={1}
+            linkColor={linkColor}
+            linkWidth={linkWidth}
             onNodeClick={handleNodeClick}
             onNodeHover={(node: any) =>
               setHoveredNode(node as GraphNode | null)
