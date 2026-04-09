@@ -3,6 +3,7 @@ import apiClient from '../api/client';
 import type {
   Article,
   CreateArticleRequest,
+  GraphData,
   IngestionJob,
   JobResponse,
   NoteFile,
@@ -223,5 +224,18 @@ export const useDeleteArticle = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['articles'] });
     },
+  });
+};
+
+// --- Graph Data Hook ---
+
+export const useGraphData = () => {
+  return useQuery({
+    queryKey: ['graph'],
+    queryFn: async (): Promise<GraphData> => {
+      const response = await apiClient.get<GraphData>('/graph');
+      return response.data;
+    },
+    staleTime: 5 * 60 * 1000,
   });
 };

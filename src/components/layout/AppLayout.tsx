@@ -1,17 +1,19 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { BookOpen, Search, Moon, Sun, Monitor, FileText } from "lucide-react";
+import { BookOpen, Search, Moon, Sun, Monitor, FileText, ScrollText, Share2 } from "lucide-react";
 import { useTheme } from "../theme-provider";
 import { cn } from "../../lib/utils";
 
 export default function AppLayout() {
   const { pathname } = useLocation();
   const { theme, setTheme } = useTheme();
-  const isQueryPage = pathname === "/";
+  const isFullWidth = pathname === "/" || pathname === "/logs" || pathname === "/graph";
 
   const navItems = [
     { name: "Query", path: "/", icon: Search },
     { name: "Articles", path: "/articles", icon: FileText },
     { name: "Notes", path: "/notes", icon: BookOpen },
+    { name: "Graph", path: "/graph", icon: Share2 },
+    { name: "Logs", path: "/logs", icon: ScrollText },
   ];
 
   return (
@@ -75,7 +77,7 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <nav className="grid grid-cols-3 border-b border-border bg-card p-2 gap-2 md:hidden">
+        <nav className="grid grid-cols-5 border-b border-border bg-card p-2 gap-2 md:hidden">
           {navItems.map((item) => {
             const isActive = pathname === item.path || (item.path !== "/" && pathname.startsWith(item.path));
             return (
@@ -96,7 +98,7 @@ export default function AppLayout() {
         </nav>
         
         <div className="flex-1 overflow-y-auto p-4 md:p-6">
-          <div className={cn("h-full w-full", isQueryPage ? "max-w-none" : "mx-auto max-w-5xl")}>
+          <div className={cn("h-full w-full", isFullWidth ? "max-w-none" : "mx-auto max-w-5xl")}>
             <Outlet />
           </div>
         </div>
