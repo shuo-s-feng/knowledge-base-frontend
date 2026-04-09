@@ -32,10 +32,11 @@ export default function GraphPage() {
 
     const visibleNodes = data.nodes.filter((n) => !hiddenTypes.has(n.type));
     const visibleIds = new Set(visibleNodes.map((n) => n.id));
+    const getId = (v: any): string => (typeof v === "object" && v !== null ? v.id : v);
     const visibleLinks = data.links.filter(
       (l) =>
-        visibleIds.has(l.source as string) &&
-        visibleIds.has(l.target as string)
+        visibleIds.has(getId(l.source)) &&
+        visibleIds.has(getId(l.target))
     );
     return { nodes: visibleNodes, links: visibleLinks };
   }, [data, showEntities, showTopics]);
