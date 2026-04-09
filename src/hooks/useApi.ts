@@ -7,7 +7,6 @@ import type {
   JobResponse,
   NoteFile,
   QueryRequest,
-  QueryResponse,
   QueryResultItem,
   UpdateArticleRequest,
   UpdateNoteRequest,

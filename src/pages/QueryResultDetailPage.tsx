@@ -8,7 +8,7 @@ import { Skeleton } from "../components/ui/skeleton";
 import { useQueryResult } from "../hooks/useApi";
 import { useToast } from "../hooks/use-toast";
 import MarkdownRenderer from "../components/MarkdownRenderer";
-import type { QueryResponse } from "../types";
+
 
 export default function QueryResultDetailPage() {
   const { id } = useParams<{ id: string }>();

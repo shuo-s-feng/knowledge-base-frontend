@@ -10,6 +10,11 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  server:
-  {allowedHosts: ['kb.shuo.one']}
+  server: {
+    allowedHosts: ['kb.shuo.one'],
+    proxy: {
+      '/api': 'http://localhost:8000',
+      '/media': 'http://localhost:8000',
+    },
+  }
 })
