@@ -142,7 +142,7 @@ export interface LogsResponse {
 export interface GraphNode {
   id: string;
   label: string;
-  type: 'note' | 'entity' | 'topic';
+  type: 'note' | 'article' | 'entity' | 'topic';
 }
 
 export interface GraphLink {
