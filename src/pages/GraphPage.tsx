@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ForceGraph2D from "react-force-graph-2d";
 import { X } from "lucide-react";
@@ -219,6 +219,25 @@ export default function GraphPage() {
     );
   }, []);
 
+  // Zoom to fit the highlighted subgraph when selection or depth changes
+  useEffect(() => {
+    const fg = graphRef.current;
+    if (!fg) return;
+    if (highlightedIds) {
+      // Brief delay to let the render cycle complete
+      const t = setTimeout(() => {
+        fg.zoomToFit(400, 60, (node: any) => highlightedIds.has(node.id));
+      }, 50);
+      return () => clearTimeout(t);
+    } else {
+      // Deselected — zoom to fit all
+      const t = setTimeout(() => {
+        fg.zoomToFit(400, 40);
+      }, 50);
+      return () => clearTimeout(t);
+    }
+  }, [highlightedIds]);
+
   const paintNode = useCallback(
     (node: any, ctx: CanvasRenderingContext2D) => {
       const size = NODE_SIZES[node.type] || 5;
@@ -374,7 +393,11 @@ export default function GraphPage() {
         </div>
 
         {hoveredNode && (
-          <div className="absolute top-20 right-8 bg-card border rounded-md p-3 shadow-lg z-10 text-sm">
+          <div
+            className={`absolute top-20 bg-card border rounded-md p-3 shadow-lg z-10 text-sm ${
+              selectedNode ? "left-4" : "right-8"
+            }`}
+          >
             <div className="font-medium">{hoveredNode.label}</div>
             <div className="text-muted-foreground capitalize">
               {hoveredNode.type}
