@@ -155,3 +155,27 @@ export interface GraphData {
   nodes: GraphNode[];
   links: GraphLink[];
 }
+
+// -- Graph trace types (ingestion observability) --
+
+export interface GraphTraceSummary {
+  notes_indexed: number;
+  chunks_indexed: number;
+  entities_extracted: number;
+  relations_created: number;
+  topics_linked: number;
+  sources_linked: number;
+  total_graph_ms: number;
+}
+
+export interface NoteGraphTrace {
+  note_id: string;
+  steps: TraceStep[];
+}
+
+export interface GraphTrace {
+  summary: GraphTraceSummary;
+  entities: { name: string; type: string }[];
+  topics: string[];
+  per_note: NoteGraphTrace[];
+}

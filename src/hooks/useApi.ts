@@ -227,7 +227,7 @@ export const useDeleteArticle = () => {
   });
 };
 
-// --- Graph Data Hook ---
+// --- Graph Data Hooks ---
 
 export const useGraphData = () => {
   return useQuery({
@@ -237,5 +237,17 @@ export const useGraphData = () => {
       return response.data;
     },
     staleTime: 5 * 60 * 1000,
+  });
+};
+
+export const useArticleGraph = (articleId: string | undefined) => {
+  return useQuery({
+    queryKey: ['article-graph', articleId],
+    queryFn: async (): Promise<GraphData> => {
+      const response = await apiClient.get<GraphData>(`/articles/${articleId}/graph`);
+      return response.data;
+    },
+    enabled: !!articleId,
+    staleTime: 60_000,
   });
 };

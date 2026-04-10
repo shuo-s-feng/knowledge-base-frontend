@@ -11,6 +11,9 @@ import { Textarea } from "../components/ui/textarea";
 import { useToast } from "../hooks/use-toast";
 import JobProgressBanner from "../components/JobProgressBanner";
 import MarkdownRenderer from "../components/MarkdownRenderer";
+import ArticleSubgraph from "../components/ArticleSubgraph";
+import IngestionTraceTimeline from "../components/IngestionTraceTimeline";
+import type { GraphTrace } from "../types";
 
 export default function ArticleDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -217,6 +220,7 @@ export default function ArticleDetailPage() {
           title="Re-processing article..."
           onDismiss={() => setActiveJobId(null)}
           showConflict
+          showLogs
         />
       )}
 
@@ -317,6 +321,34 @@ export default function ArticleDetailPage() {
                     </MarkdownRenderer>
                   </div>
                 </div>
+              )}
+
+              {/* Knowledge Graph subgraph */}
+              <details open className="bg-card border rounded-lg">
+                <summary className="text-lg font-semibold p-6 pb-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-muted/30 rounded-t-lg transition-colors flex items-center justify-between">
+                  Knowledge Graph
+                  <svg className="h-5 w-5 text-muted-foreground transition-transform [details[open]>&]:rotate-90" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" />
+                  </svg>
+                </summary>
+                <div className="px-6 pb-6">
+                  <ArticleSubgraph articleId={article.article_id} />
+                </div>
+              </details>
+
+              {/* Ingestion trace (shown when job result has graph_trace) */}
+              {jobStatus?.status === "completed" && (jobStatus.result as any)?.graph_trace && (
+                <details className="bg-card border rounded-lg">
+                  <summary className="text-lg font-semibold p-6 pb-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-muted/30 rounded-t-lg transition-colors flex items-center justify-between">
+                    Ingestion Trace
+                    <svg className="h-5 w-5 text-muted-foreground transition-transform [details[open]>&]:rotate-90" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" />
+                    </svg>
+                  </summary>
+                  <div className="px-6 pb-6">
+                    <IngestionTraceTimeline graphTrace={(jobStatus.result as any).graph_trace as GraphTrace} />
+                  </div>
+                </details>
               )}
             </>
           )}
