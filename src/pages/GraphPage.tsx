@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ForceGraph2D from "react-force-graph-2d";
+import { forceCollide } from "d3-force-3d";
 import { X } from "lucide-react";
 import { useGraphData, useNote, useArticle } from "../hooks/useApi";
 import MarkdownRenderer from "../components/MarkdownRenderer";
@@ -213,9 +214,52 @@ export default function GraphPage() {
     return { nodes: visibleNodes, links: visibleLinks };
   }, [data, showEntities, showTopics, showArticles]);
 
+  // Compute node degrees from visible links
+  const degreeMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const link of filteredData.links) {
+      const s = getId(link.source);
+      const t = getId(link.target);
+      map.set(s, (map.get(s) || 0) + 1);
+      map.set(t, (map.get(t) || 0) + 1);
+    }
+    return map;
+  }, [filteredData]);
+
   // Track previous selection to distinguish first-select vs switch
   const prevSelectedRef = useRef<GraphNode | null>(null);
   const clickedPosRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Set degree-aware default forces
+  useEffect(() => {
+    const fg = graphRef.current;
+    if (!fg || selectedNode) return;
+
+    const linkForce = fg.d3Force("link");
+    if (linkForce) {
+      linkForce.distance((link: any) => {
+        const s = getId(link.source);
+        const t = getId(link.target);
+        const maxDeg = Math.max(degreeMap.get(s) || 1, degreeMap.get(t) || 1);
+        return 30 * Math.sqrt(maxDeg);
+      });
+    }
+
+    const chargeForce = fg.d3Force("charge");
+    if (chargeForce) {
+      chargeForce.strength((node: any) => {
+        const deg = degreeMap.get(node.id) || 1;
+        return -30 * Math.sqrt(deg);
+      });
+    }
+
+    fg.d3Force(
+      "collide",
+      forceCollide((node: any) => (NODE_SIZES[node.type] || 5) + 2)
+    );
+
+    fg.d3ReheatSimulation();
+  }, [degreeMap, selectedNode]);
 
   const handleNodeClick = useCallback((node: any) => {
     clickedPosRef.current = { x: node.x, y: node.y };
@@ -243,12 +287,14 @@ export default function GraphPage() {
         });
       }
 
-      // Stronger charge to pull highlighted nodes closer
+      // Stronger charge to pull highlighted nodes closer, scaled by degree
       const chargeForce = fg.d3Force("charge");
       if (chargeForce) {
-        chargeForce.strength((node: any) =>
-          highlightedIds.has(node.id) ? -50 : -10
-        );
+        chargeForce.strength((node: any) => {
+          if (!highlightedIds.has(node.id)) return -10;
+          const deg = degreeMap.get(node.id) || 1;
+          return -50 * Math.sqrt(deg);
+        });
       }
 
       // Reheat simulation so nodes re-settle with new forces
@@ -270,14 +316,22 @@ export default function GraphPage() {
         return () => clearTimeout(t);
       }
     } else if (hadPrevSelection) {
-      // Deselected (was previously selected) — restore default forces and zoom out
+      // Deselected — restore degree-aware defaults and zoom out
       const linkForce = fg.d3Force("link");
       if (linkForce) {
-        linkForce.distance(30);
+        linkForce.distance((link: any) => {
+          const s = getId(link.source);
+          const t = getId(link.target);
+          const maxDeg = Math.max(degreeMap.get(s) || 1, degreeMap.get(t) || 1);
+          return 30 * Math.sqrt(maxDeg);
+        });
       }
       const chargeForce = fg.d3Force("charge");
       if (chargeForce) {
-        chargeForce.strength(-30);
+        chargeForce.strength((node: any) => {
+          const deg = degreeMap.get(node.id) || 1;
+          return -30 * Math.sqrt(deg);
+        });
       }
       fg.d3ReheatSimulation();
 
@@ -286,7 +340,7 @@ export default function GraphPage() {
       }, 50);
       return () => clearTimeout(t);
     }
-  }, [highlightedIds, selectedNode]);
+  }, [highlightedIds, selectedNode, degreeMap]);
 
   const paintNode = useCallback(
     (node: any, ctx: CanvasRenderingContext2D) => {
