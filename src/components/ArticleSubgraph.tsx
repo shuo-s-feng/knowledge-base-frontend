@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D from "react-force-graph-2d";
 import { useArticleGraph } from "../hooks/useApi";
 import { Badge } from "./ui/badge";
@@ -22,10 +22,24 @@ function getId(v: any): string {
   return typeof v === "object" && v !== null ? v.id : v;
 }
 
+const GRAPH_HEIGHT = 400;
+
 export default function ArticleSubgraph({ articleId }: { articleId: string }) {
   const { data, isLoading, error } = useArticleGraph(articleId);
   const graphRef = useRef<any>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const obs = new ResizeObserver(([entry]) => {
+      setContainerWidth(entry.contentRect.width);
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   // Build adjacency map for neighbor highlighting
   const adjacency = useMemo(() => {
@@ -89,50 +103,53 @@ export default function ArticleSubgraph({ articleId }: { articleId: string }) {
     return { ...counts, links: data.links.length };
   }, [data]);
 
-  if (isLoading) {
-    return <div className="text-sm text-muted-foreground animate-pulse py-8 text-center">Loading graph...</div>;
-  }
-
-  if (error) {
-    return <div className="text-sm text-destructive py-4 text-center">Failed to load graph data.</div>;
-  }
-
-  if (!data || data.nodes.length === 0) {
-    return <div className="text-sm text-muted-foreground italic py-4 text-center">No graph data available for this article.</div>;
-  }
+  const ready = !isLoading && !error && data && data.nodes.length > 0;
 
   return (
     <div className="space-y-2">
       {/* Stat badges */}
-      <div className="flex flex-wrap gap-1.5">
-        {stats?.note && <Badge variant="outline" className="text-[10px]" style={{ borderColor: NODE_COLORS.note }}>{stats.note} notes</Badge>}
-        {stats?.entity && <Badge variant="outline" className="text-[10px]" style={{ borderColor: NODE_COLORS.entity }}>{stats.entity} entities</Badge>}
-        {stats?.topic && <Badge variant="outline" className="text-[10px]" style={{ borderColor: NODE_COLORS.topic }}>{stats.topic} topics</Badge>}
-        {stats?.links != null && <Badge variant="outline" className="text-[10px]">{stats.links} links</Badge>}
-      </div>
+      {stats && (
+        <div className="flex flex-wrap gap-1.5">
+          {stats.note && <Badge variant="outline" className="text-[10px]" style={{ borderColor: NODE_COLORS.note }}>{stats.note} notes</Badge>}
+          {stats.entity && <Badge variant="outline" className="text-[10px]" style={{ borderColor: NODE_COLORS.entity }}>{stats.entity} entities</Badge>}
+          {stats.topic && <Badge variant="outline" className="text-[10px]" style={{ borderColor: NODE_COLORS.topic }}>{stats.topic} topics</Badge>}
+          {stats.links != null && <Badge variant="outline" className="text-[10px]">{stats.links} links</Badge>}
+        </div>
+      )}
 
-      {/* Force graph */}
-      <div className="border rounded-lg overflow-hidden bg-muted/30" style={{ height: 400 }}>
-        <ForceGraph2D
-          ref={graphRef}
-          graphData={data}
-          nodeCanvasObject={paintNode}
-          nodePointerAreaPaint={(node: any, color: string, ctx: CanvasRenderingContext2D) => {
-            const r = NODE_SIZES[(node as GraphNode).type] || 4;
-            ctx.beginPath();
-            ctx.arc(node.x, node.y, r + 2, 0, 2 * Math.PI);
-            ctx.fillStyle = color;
-            ctx.fill();
-          }}
-          linkColor={() => "rgba(128,128,128,0.2)"}
-          linkWidth={0.5}
-          onNodeClick={handleClick}
-          onBackgroundClick={() => setSelectedId(null)}
-          width={undefined}
-          height={400}
-          cooldownTicks={80}
-          d3VelocityDecay={0.4}
-        />
+      {/* Container is always rendered so the ResizeObserver can measure it */}
+      <div ref={containerRef} className="border rounded-lg overflow-hidden bg-muted/30" style={{ height: GRAPH_HEIGHT }}>
+        {isLoading && (
+          <div className="text-sm text-muted-foreground animate-pulse py-8 text-center">Loading graph...</div>
+        )}
+        {error && (
+          <div className="text-sm text-destructive py-4 text-center">Failed to load graph data.</div>
+        )}
+        {!isLoading && !error && data && data.nodes.length === 0 && (
+          <div className="text-sm text-muted-foreground italic py-4 text-center">No graph data available for this article.</div>
+        )}
+        {ready && containerWidth > 0 && (
+          <ForceGraph2D
+            ref={graphRef}
+            graphData={data}
+            nodeCanvasObject={paintNode}
+            nodePointerAreaPaint={(node: any, color: string, ctx: CanvasRenderingContext2D) => {
+              const r = NODE_SIZES[(node as GraphNode).type] || 4;
+              ctx.beginPath();
+              ctx.arc(node.x, node.y, r + 2, 0, 2 * Math.PI);
+              ctx.fillStyle = color;
+              ctx.fill();
+            }}
+            linkColor={() => "rgba(128,128,128,0.2)"}
+            linkWidth={0.5}
+            onNodeClick={handleClick}
+            onBackgroundClick={() => setSelectedId(null)}
+            width={containerWidth}
+            height={GRAPH_HEIGHT}
+            cooldownTicks={80}
+            d3VelocityDecay={0.4}
+          />
+        )}
       </div>
     </div>
   );
