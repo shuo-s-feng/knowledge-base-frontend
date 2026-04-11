@@ -96,6 +96,7 @@ export default function QueryPage() {
         <JobProgressBanner
           jobStatus={jobStatus}
           title="Querying knowledge base"
+          showLogs
         />
       )}
 

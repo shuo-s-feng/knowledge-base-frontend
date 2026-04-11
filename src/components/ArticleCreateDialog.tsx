@@ -144,6 +144,7 @@ export default function ArticleCreateDialog({ open, onOpenChange }: ArticleCreat
             title="Creating article..."
             onDismiss={() => setActiveJobId(null)}
             showConflict
+            showLogs
           />
         )}
       </DialogContent>

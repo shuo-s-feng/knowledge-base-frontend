@@ -2,6 +2,7 @@ import type { IngestionJob } from "../types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Progress } from "./ui/progress";
 import { Button } from "./ui/button";
+import LogViewer from "./LogViewer";
 
 interface JobProgressBannerProps {
   jobStatus: IngestionJob | undefined;
@@ -9,6 +10,7 @@ interface JobProgressBannerProps {
   variant?: "primary" | "destructive";
   onDismiss?: () => void;
   showConflict?: boolean;
+  showLogs?: boolean;
 }
 
 function getProgressValue(jobStatus: IngestionJob | undefined): number {
@@ -39,6 +41,7 @@ export default function JobProgressBanner({
   variant = "primary",
   onDismiss,
   showConflict = false,
+  showLogs = false,
 }: JobProgressBannerProps) {
   const isPrimary = variant === "primary";
   const borderClass = isPrimary ? "border-primary/50 bg-primary/5" : "border-destructive/50 bg-destructive/5";
@@ -86,6 +89,10 @@ export default function JobProgressBanner({
           <Button variant="outline" size="sm" onClick={onDismiss}>
             Dismiss
           </Button>
+        )}
+
+        {showLogs && (
+          <LogViewer enabled={jobStatus?.status === "running" || jobStatus?.status === "queued"} />
         )}
       </CardContent>
     </Card>

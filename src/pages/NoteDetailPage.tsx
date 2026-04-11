@@ -257,6 +257,7 @@ export default function NoteDetailPage() {
         <JobProgressBanner
           jobStatus={reindexJobStatus}
           title="Reindexing in progress"
+          showLogs
         />
       )}
 
