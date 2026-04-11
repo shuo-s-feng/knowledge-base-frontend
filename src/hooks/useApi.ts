@@ -121,6 +121,20 @@ export const useDeleteQueryResult = () => {
   });
 };
 
+// --- Jobs List Hook ---
+
+export const useJobsList = (status?: string) => {
+  return useQuery({
+    queryKey: ['jobs', status],
+    queryFn: async (): Promise<IngestionJob[]> => {
+      const params = status ? `?status=${status}` : '';
+      const response = await apiClient.get<IngestionJob[]>(`/jobs${params}`);
+      return response.data;
+    },
+    refetchInterval: 5000,
+  });
+};
+
 // --- Note UD Hooks ---
 
 export const useUpdateNote = () => {

@@ -11,6 +11,7 @@ import ArticlesPage from "./pages/ArticlesPage";
 import ArticleDetailPage from "./pages/ArticleDetailPage";
 import QueryResultDetailPage from "./pages/QueryResultDetailPage";
 import GraphPage from "./pages/GraphPage";
+import JobsPage from "./pages/JobsPage";
 import LogsPage from "./pages/LogsPage";
 
 const queryClient = new QueryClient({
@@ -36,6 +37,7 @@ function App() {
               <Route path="notes" element={<NotesPage />} />
               <Route path="notes/:id" element={<NoteDetailPage />} />
               <Route path="graph" element={<GraphPage />} />
+              <Route path="jobs" element={<JobsPage />} />
               <Route path="logs" element={<LogsPage />} />
             </Route>
           </Routes>
