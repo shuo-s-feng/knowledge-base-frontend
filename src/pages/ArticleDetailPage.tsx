@@ -156,15 +156,15 @@ export default function ArticleDetailPage() {
 
   return (
     <div className="flex flex-col h-full space-y-6">
-      <div className="flex items-center justify-between">
-        <nav className="flex items-center gap-1 text-sm text-muted-foreground">
-          <Link to="/articles" className="hover:text-foreground transition-colors">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <nav className="flex items-center gap-1 text-sm text-muted-foreground min-w-0">
+          <Link to="/articles" className="hover:text-foreground transition-colors shrink-0">
             Articles
           </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
           <span className="text-foreground font-medium truncate max-w-[300px]">{article.title}</span>
         </nav>
-        <div className="flex gap-2">
+        <div className="flex gap-2 shrink-0">
           {!isEditing ? (
             <>
               <Button 
@@ -259,7 +259,7 @@ export default function ArticleDetailPage() {
           ) : (
             <>
               <div className="space-y-2">
-                <h1 className="text-4xl font-bold tracking-tight">{article.title}</h1>
+                <h1 className="text-2xl sm:text-4xl font-bold tracking-tight break-words">{article.title}</h1>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Badge variant={article.status === 'active' ? 'default' : 'secondary'}>{article.status}</Badge>
                   <span>•</span>
