@@ -100,7 +100,7 @@ function JobSubject({ job, className }: { job: IngestionJob; className?: string 
 
   if (job.job_type === "reindex_note" && noteId) {
     return (
-      <Link to={`/notes/${noteId}`} className={cn("text-xs text-muted-foreground hover:text-foreground truncate", className)}>
+      <Link to={`/notes/${noteId}`} className={cn("block text-xs text-muted-foreground hover:text-foreground truncate", className)}>
         Note {noteId.slice(0, 8)}...
       </Link>
     );
@@ -109,10 +109,10 @@ function JobSubject({ job, className }: { job: IngestionJob; className?: string 
   if (articleId) {
     const label = title || `Article ${articleId.slice(0, 8)}...`;
     if (job.job_type === "delete_article") {
-      return <span className={cn("text-xs text-muted-foreground truncate", className)}>{label}</span>;
+      return <span className={cn("block text-xs text-muted-foreground truncate", className)}>{label}</span>;
     }
     return (
-      <Link to={`/articles/${articleId}`} className={cn("text-xs text-muted-foreground hover:text-foreground truncate", className)}>
+      <Link to={`/articles/${articleId}`} className={cn("block text-xs text-muted-foreground hover:text-foreground truncate", className)}>
         {label}
       </Link>
     );

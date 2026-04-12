@@ -1,12 +1,10 @@
-import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { useQueryClient } from "@tanstack/react-query";
-import { useCreateArticle, useJobPolling } from "../hooks/useApi";
+import { useNavigate } from "react-router-dom";
+import { useCreateArticle } from "../hooks/useApi";
 import { useToast } from "../hooks/use-toast";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
-import JobProgressBanner from "./JobProgressBanner";
 import {
   Dialog,
   DialogContent,
@@ -22,11 +20,9 @@ interface ArticleCreateDialogProps {
 
 export default function ArticleCreateDialog({ open, onOpenChange }: ArticleCreateDialogProps) {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const createArticle = useCreateArticle();
-  const { data: jobStatus } = useJobPolling(activeJobId);
 
   const { register, handleSubmit, reset } = useForm({
     defaultValues: {
@@ -37,32 +33,6 @@ export default function ArticleCreateDialog({ open, onOpenChange }: ArticleCreat
     },
   });
 
-  const jobInProgress = activeJobId != null &&
-    jobStatus?.status !== "completed" &&
-    jobStatus?.status !== "failed";
-
-  useEffect(() => {
-    if (!activeJobId || !jobStatus) return;
-
-    if (jobStatus.status === "completed") {
-      queryClient.invalidateQueries({ queryKey: ["articles"] });
-      toast({ title: "Article created successfully" });
-      const timer = setTimeout(() => {
-        setActiveJobId(null);
-        onOpenChange(false);
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-
-    if (jobStatus.status === "failed") {
-      toast({
-        variant: "destructive",
-        title: "Article creation failed",
-        description: jobStatus.error || "Unknown error",
-      });
-    }
-  }, [jobStatus?.status]);
-
   const onSubmit = (data: any) => {
     const payload = { ...data };
     if (!payload.title) delete payload.title;
@@ -70,12 +40,10 @@ export default function ArticleCreateDialog({ open, onOpenChange }: ArticleCreat
 
     createArticle.mutate(payload, {
       onSuccess: (res) => {
-        setActiveJobId(res.job_id);
-        toast({
-          title: "Article creation started",
-          description: `Job ID: ${res.job_id}`,
-        });
         reset();
+        onOpenChange(false);
+        navigate(`/articles/${res.article_id}`);
+        toast({ title: "Article creation started" });
       },
       onError: (err: any) => {
         toast({
@@ -88,11 +56,7 @@ export default function ArticleCreateDialog({ open, onOpenChange }: ArticleCreat
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen && jobInProgress) return;
-    if (!nextOpen) {
-      setActiveJobId(null);
-      reset();
-    }
+    if (!nextOpen) reset();
     onOpenChange(nextOpen);
   };
 
@@ -100,8 +64,8 @@ export default function ArticleCreateDialog({ open, onOpenChange }: ArticleCreat
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className="max-w-2xl max-h-[90vh] overflow-y-auto"
-        onInteractOutside={(e) => { if (jobInProgress) e.preventDefault(); }}
-        onEscapeKeyDown={(e) => { if (jobInProgress) e.preventDefault(); }}
+        onInteractOutside={(e) => { if (createArticle.isPending) e.preventDefault(); }}
+        onEscapeKeyDown={(e) => { if (createArticle.isPending) e.preventDefault(); }}
       >
         <DialogHeader>
           <DialogTitle>Add Article</DialogTitle>
@@ -133,20 +97,10 @@ export default function ArticleCreateDialog({ open, onOpenChange }: ArticleCreat
               className="min-h-[200px]"
             />
           </div>
-          <Button type="submit" disabled={createArticle.isPending || jobInProgress}>
+          <Button type="submit" disabled={createArticle.isPending}>
             {createArticle.isPending ? "Submitting..." : "Create Article"}
           </Button>
         </form>
-
-        {activeJobId && (
-          <JobProgressBanner
-            jobStatus={jobStatus}
-            title="Creating article..."
-            onDismiss={() => setActiveJobId(null)}
-            showConflict
-            showLogs
-          />
-        )}
       </DialogContent>
     </Dialog>
   );

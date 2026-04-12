@@ -34,7 +34,7 @@ function LogLine({ entry }: { entry: LogEntry }) {
 }
 
 export default function LogViewer({ enabled = true, logger, level }: LogViewerProps) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { logs, isPolling, clear } = useLogPolling({ enabled: enabled && expanded, logger, level });
 
