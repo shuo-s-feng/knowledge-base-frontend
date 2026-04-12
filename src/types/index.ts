@@ -64,6 +64,7 @@ export interface IngestionJob {
   job_type: 'create_article' | 'update_article' | 'delete_article' | 'reindex_note' | 'rebuild_graph' | 'rebuild_vectors' | 'query';
   status: 'queued' | 'running' | 'completed' | 'failed';
   error?: string | null;
+  payload?: Record<string, any>;
   result?: any;
   progress_pct?: number;
   progress_step?: string;

@@ -123,12 +123,15 @@ export const useDeleteQueryResult = () => {
 
 // --- Jobs List Hook ---
 
-export const useJobsList = (status?: string) => {
+export const useJobsList = (status?: string, jobType?: string) => {
   return useQuery({
-    queryKey: ['jobs', status],
+    queryKey: ['jobs', status, jobType],
     queryFn: async (): Promise<IngestionJob[]> => {
-      const params = status ? `?status=${status}` : '';
-      const response = await apiClient.get<IngestionJob[]>(`/jobs${params}`);
+      const params = new URLSearchParams();
+      if (status) params.set('status', status);
+      if (jobType) params.set('job_type', jobType);
+      const qs = params.toString();
+      const response = await apiClient.get<IngestionJob[]>(`/jobs${qs ? `?${qs}` : ''}`);
       return response.data;
     },
     refetchInterval: 5000,
