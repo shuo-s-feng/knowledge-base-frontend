@@ -12,6 +12,7 @@ export default defineConfig({
   },
   server: {
     allowedHosts: ['kb.shuo.one'],
+    hmr: process.env.DISABLE_HMR ? false : undefined,
     proxy: {
       '/api': 'http://localhost:8000',
       '/media': 'http://localhost:8000',
