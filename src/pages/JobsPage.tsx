@@ -272,7 +272,7 @@ export default function JobsPage() {
       </div>
 
       {/* Category tabs */}
-      <div className="flex items-center gap-4 md:gap-6 border-b overflow-x-auto">
+      <div className="flex items-center gap-4 md:gap-6 border-b overflow-x-auto shrink-0">
         {CATEGORY_TABS.map((tab) => (
           <button
             key={tab.key}
@@ -291,7 +291,7 @@ export default function JobsPage() {
       </div>
 
       {/* Status filters */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 overflow-x-auto pb-1 shrink-0">
         {STATUS_FILTERS.map((s) => (
           <button
             key={s}
@@ -300,7 +300,7 @@ export default function JobsPage() {
               "px-3 py-1.5 rounded-md text-sm font-medium transition-colors capitalize whitespace-nowrap shrink-0",
               statusFilter === s
                 ? "bg-primary text-primary-foreground"
-                : "bg-secondary text-muted-foreground hover:text-secondary-foreground"
+                : "bg-secondary text-secondary-foreground border border-border hover:text-foreground"
             )}
           >
             {s}
