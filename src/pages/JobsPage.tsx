@@ -23,9 +23,9 @@ import {
 /* ------------------------------------------------------------------ */
 
 const CATEGORY_TABS = [
-  { key: "articles", label: "Article Operations", jobTypes: "create_article,update_article,delete_article" },
-  { key: "reindex", label: "Re-indexing", jobTypes: "reindex_note" },
-  { key: "all", label: "All Jobs", jobTypes: undefined },
+  { key: "articles", label: "Article Operations", shortLabel: "Articles", jobTypes: "create_article,update_article,delete_article" },
+  { key: "reindex", label: "Re-indexing", shortLabel: "Reindex", jobTypes: "reindex_note" },
+  { key: "all", label: "All Jobs", shortLabel: "All", jobTypes: undefined },
 ] as const;
 
 const STATUS_FILTERS = ["all", "running", "queued", "completed", "failed"] as const;
@@ -96,7 +96,7 @@ function formatTime(iso: string) {
 /*  Subject line — shows what article/note the job acted on            */
 /* ------------------------------------------------------------------ */
 
-function JobSubject({ job }: { job: IngestionJob }) {
+function JobSubject({ job, className }: { job: IngestionJob; className?: string }) {
   const payload = job.payload;
   if (!payload) return null;
 
@@ -106,7 +106,7 @@ function JobSubject({ job }: { job: IngestionJob }) {
 
   if (job.job_type === "reindex_note" && noteId) {
     return (
-      <Link to={`/notes/${noteId}`} className="text-xs text-muted-foreground hover:text-foreground truncate">
+      <Link to={`/notes/${noteId}`} className={cn("text-xs text-muted-foreground hover:text-foreground truncate", className)}>
         Note {noteId.slice(0, 8)}...
       </Link>
     );
@@ -115,10 +115,10 @@ function JobSubject({ job }: { job: IngestionJob }) {
   if (articleId) {
     const label = title || `Article ${articleId.slice(0, 8)}...`;
     if (job.job_type === "delete_article") {
-      return <span className="text-xs text-muted-foreground truncate">{label}</span>;
+      return <span className={cn("text-xs text-muted-foreground truncate", className)}>{label}</span>;
     }
     return (
-      <Link to={`/articles/${articleId}`} className="text-xs text-muted-foreground hover:text-foreground truncate">
+      <Link to={`/articles/${articleId}`} className={cn("text-xs text-muted-foreground hover:text-foreground truncate", className)}>
         {label}
       </Link>
     );
@@ -128,13 +128,45 @@ function JobSubject({ job }: { job: IngestionJob }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Job row                                                            */
+/*  Progress / error display                                           */
 /* ------------------------------------------------------------------ */
 
-function JobRow({ job }: { job: IngestionJob }) {
+function JobProgress({ job }: { job: IngestionJob }) {
+  if ((job.status === "running" || job.status === "queued") && job.progress_pct != null) {
+    return (
+      <div className="space-y-1">
+        <div className="w-full bg-secondary rounded-full h-2">
+          <div
+            className="bg-primary h-2 rounded-full transition-all"
+            style={{ width: `${job.progress_pct}%` }}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground truncate">
+          {job.progress_step || `${job.progress_pct}%`}
+        </p>
+      </div>
+    );
+  }
+
+  if (job.status === "failed") {
+    return (
+      <p className="text-xs text-destructive truncate" title={job.error || ""}>
+        {job.error || "Unknown error"}
+      </p>
+    );
+  }
+
+  return <span className="text-xs text-muted-foreground">-</span>;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Desktop row (table grid, hidden on mobile)                         */
+/* ------------------------------------------------------------------ */
+
+function JobRowDesktop({ job }: { job: IngestionJob }) {
   return (
     <Card className={cn(
-      "transition-colors",
+      "transition-colors hidden md:block",
       job.status === "running" && "border-primary/30",
       job.status === "failed" && "border-destructive/30",
     )}>
@@ -157,25 +189,7 @@ function JobRow({ job }: { job: IngestionJob }) {
 
           {/* Progress / error */}
           <div className="col-span-3">
-            {(job.status === "running" || job.status === "queued") && job.progress_pct != null ? (
-              <div className="space-y-1">
-                <div className="w-full bg-secondary rounded-full h-2">
-                  <div
-                    className="bg-primary h-2 rounded-full transition-all"
-                    style={{ width: `${job.progress_pct}%` }}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground truncate">
-                  {job.progress_step || `${job.progress_pct}%`}
-                </p>
-              </div>
-            ) : job.status === "failed" ? (
-              <p className="text-xs text-destructive truncate" title={job.error || ""}>
-                {job.error || "Unknown error"}
-              </p>
-            ) : (
-              <span className="text-xs text-muted-foreground">-</span>
-            )}
+            <JobProgress job={job} />
           </div>
 
           {/* Duration */}
@@ -187,6 +201,49 @@ function JobRow({ job }: { job: IngestionJob }) {
           <div className="col-span-2 text-sm text-muted-foreground text-right">
             {formatTime(job.created_at)}
           </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Mobile card (stacked layout, hidden on desktop)                    */
+/* ------------------------------------------------------------------ */
+
+function JobRowMobile({ job }: { job: IngestionJob }) {
+  return (
+    <Card className={cn(
+      "transition-colors md:hidden",
+      job.status === "running" && "border-primary/30",
+      job.status === "failed" && "border-destructive/30",
+    )}>
+      <CardContent className="py-3 space-y-2">
+        {/* Row 1: type icon + label + status badge + duration */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <JobTypeIcon jobType={job.job_type} />
+            <span className="text-sm font-medium">{jobTypeLabel(job.job_type)}</span>
+            <Badge variant={statusVariant(job.status)} className="text-[10px] px-1.5 py-0 shrink-0">
+              {job.status}
+            </Badge>
+          </div>
+          <span className="text-xs text-muted-foreground shrink-0">
+            {formatDuration(job.started_at, job.finished_at)}
+          </span>
+        </div>
+
+        {/* Row 2: subject (full width) */}
+        <JobSubject job={job} className="block" />
+
+        {/* Row 3: progress (only for running/failed) */}
+        {(job.status === "running" || job.status === "queued" || job.status === "failed") && (
+          <JobProgress job={job} />
+        )}
+
+        {/* Row 4: timestamp */}
+        <div className="text-xs text-muted-foreground">
+          {formatTime(job.created_at)}
         </div>
       </CardContent>
     </Card>
@@ -208,38 +265,39 @@ export default function JobsPage() {
   );
 
   return (
-    <div className="flex flex-col h-full space-y-6">
+    <div className="flex flex-col h-full space-y-4 md:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Jobs</h1>
-        <p className="text-muted-foreground">Track article operations and re-indexing jobs.</p>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Jobs</h1>
+        <p className="text-sm md:text-base text-muted-foreground">Track article operations and re-indexing jobs.</p>
       </div>
 
       {/* Category tabs */}
-      <div className="flex items-center gap-6 border-b">
+      <div className="flex items-center gap-4 md:gap-6 border-b overflow-x-auto">
         {CATEGORY_TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setCategory(tab.key)}
             className={cn(
-              "pb-2 text-sm font-medium transition-colors border-b-2 -mb-px",
+              "pb-2 text-sm font-medium transition-colors border-b-2 -mb-px whitespace-nowrap",
               category === tab.key
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
-            {tab.label}
+            <span className="hidden sm:inline">{tab.label}</span>
+            <span className="sm:hidden">{tab.shortLabel}</span>
           </button>
         ))}
       </div>
 
       {/* Status filters */}
-      <div className="flex gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {STATUS_FILTERS.map((s) => (
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
             className={cn(
-              "px-3 py-1.5 rounded-md text-sm font-medium transition-colors capitalize",
+              "px-3 py-1.5 rounded-md text-sm font-medium transition-colors capitalize whitespace-nowrap shrink-0",
               statusFilter === s
                 ? "bg-primary text-primary-foreground"
                 : "bg-secondary text-muted-foreground hover:text-secondary-foreground"
@@ -277,8 +335,9 @@ export default function JobsPage() {
             </div>
           )}
 
+          {/* Desktop table header */}
           {jobs.length > 0 && (
-            <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            <div className="hidden md:grid grid-cols-12 gap-2 px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
               <div className="col-span-3">Type / Status</div>
               <div className="col-span-3">Subject</div>
               <div className="col-span-3">Progress</div>
@@ -288,7 +347,10 @@ export default function JobsPage() {
           )}
 
           {jobs.map((job) => (
-            <JobRow key={job.job_id} job={job} />
+            <div key={job.job_id}>
+              <JobRowDesktop job={job} />
+              <JobRowMobile job={job} />
+            </div>
           ))}
         </div>
       )}
