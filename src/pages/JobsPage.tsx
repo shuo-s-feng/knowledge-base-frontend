@@ -22,12 +22,6 @@ import {
 /*  Constants                                                          */
 /* ------------------------------------------------------------------ */
 
-const CATEGORY_TABS = [
-  { key: "articles", label: "Article Operations", shortLabel: "Articles", jobTypes: "create_article,update_article,delete_article" },
-  { key: "reindex", label: "Re-indexing", shortLabel: "Reindex", jobTypes: "reindex_note" },
-  { key: "all", label: "All Jobs", shortLabel: "All", jobTypes: undefined },
-] as const;
-
 const STATUS_FILTERS = ["all", "running", "queued", "completed", "failed"] as const;
 
 /* ------------------------------------------------------------------ */
@@ -255,13 +249,10 @@ function JobRowMobile({ job }: { job: IngestionJob }) {
 /* ------------------------------------------------------------------ */
 
 export default function JobsPage() {
-  const [category, setCategory] = useState<string>("articles");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const activeTab = CATEGORY_TABS.find((t) => t.key === category) ?? CATEGORY_TABS[0];
   const { data: jobs, isLoading, error } = useJobsList(
     statusFilter === "all" ? undefined : statusFilter,
-    activeTab.jobTypes,
   );
 
   return (
@@ -269,25 +260,6 @@ export default function JobsPage() {
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Jobs</h1>
         <p className="text-sm md:text-base text-muted-foreground">Track article operations and re-indexing jobs.</p>
-      </div>
-
-      {/* Category tabs */}
-      <div className="flex items-center gap-4 md:gap-6 border-b overflow-x-auto shrink-0">
-        {CATEGORY_TABS.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setCategory(tab.key)}
-            className={cn(
-              "pb-2 text-sm font-medium transition-colors border-b-2 -mb-px whitespace-nowrap",
-              category === tab.key
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <span className="hidden sm:inline">{tab.label}</span>
-            <span className="sm:hidden">{tab.shortLabel}</span>
-          </button>
-        ))}
       </div>
 
       {/* Status filters */}
