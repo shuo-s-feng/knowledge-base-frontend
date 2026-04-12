@@ -291,7 +291,7 @@ export default function JobsPage() {
       </div>
 
       {/* Status filters */}
-      <div className="flex gap-2 overflow-x-auto pb-1 shrink-0">
+      <div className="flex flex-wrap gap-2 shrink-0">
         {STATUS_FILTERS.map((s) => (
           <button
             key={s}
