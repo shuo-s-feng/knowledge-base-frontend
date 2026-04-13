@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ChevronRight, Copy, CheckCircle2 } from "lucide-react";
 import { Button } from "../components/ui/button";
@@ -28,6 +28,15 @@ export default function QueryResultDetailPage() {
       setTimeout(() => setIsCopied(false), 2000);
     }
   };
+
+  const noteLinksMap = useMemo(() => {
+    if (!result?.supporting_notes) return undefined;
+    const map = new Map<string, string>();
+    for (const note of result.supporting_notes) {
+      map.set(note.note_id, note.title);
+    }
+    return map;
+  }, [result?.supporting_notes]);
 
   if (isLoading) {
     return (
@@ -83,7 +92,7 @@ export default function QueryResultDetailPage() {
               </Button>
             </CardHeader>
             <CardContent className="markdown-content max-w-none break-words [overflow-wrap:anywhere]">
-              <MarkdownRenderer>
+              <MarkdownRenderer noteLinks={noteLinksMap}>
                 {result.answer}
               </MarkdownRenderer>
             </CardContent>
