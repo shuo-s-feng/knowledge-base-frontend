@@ -35,6 +35,23 @@ function StepDetail({ step }: { step: TraceStep }) {
     case "semantic_search":
       return (
         <div className="space-y-1 text-sm">
+          {data.retriever_used && (
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">Retriever:</span>
+              <Badge
+                variant={data.retriever_used === "keyword_fallback" ? "destructive" : "outline"}
+                className="text-xs"
+              >
+                {data.retriever_used === "keyword_fallback" ? "Keyword Fallback" : data.retriever_used === "semantic" ? "Semantic" : data.retriever_used}
+              </Badge>
+              {data.semantic_available === false && (
+                <span className="text-xs text-destructive">(Qdrant unavailable)</span>
+              )}
+            </div>
+          )}
+          {data.fallback_reason && (
+            <div className="text-xs text-destructive">{data.fallback_reason}</div>
+          )}
           <div><span className="text-muted-foreground">Chunks found:</span> {data.hit_count}</div>
           <div><span className="text-muted-foreground">Notes matched:</span> {data.note_count}</div>
           {data.top_scores?.length > 0 && (
